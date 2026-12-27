@@ -1,5 +1,6 @@
 import json
 import math
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 from doom.data import Absence, Match
 from doom.model import Ratings, Settings, fit, load_settings, rates, rest_days
+from doom.simulate import table
 
 START = datetime(2026, 8, 15, 15, tzinfo=timezone.utc)
 GOALS_ONLY = Settings(w_chance=0, w_odds=0)
@@ -17,9 +19,8 @@ def day(n):
     return START + timedelta(days=n)
 
 
-def test_settings_file_sets_every_value_and_unknown_keys_are_rejected(tmp_path):
-    path = Path(__file__).parents[1] / "config/settings.json"
-    assert vars(load_settings(path)) == json.loads(path.read_text())
+def test_default_settings_file_matches_dataclass_and_rejects_unknown_keys(tmp_path):
+    assert load_settings(Path(__file__).parents[1] / "config/settings.json") == Settings()
     bad = tmp_path / "s.json"
     bad.write_text(json.dumps({"half_life_day": 30}))
     with pytest.raises(TypeError, match="half_life_day"):
@@ -83,22 +84,29 @@ def test_fit_ignores_unplayed_and_later_games():
     assert r.attack["A"] == pytest.approx(alone.attack["A"])
 
 
-def test_missing_signals_renormalise():
-    s = Settings(w_chance=0.3, w_odds=0.3)
+def test_a_game_counts_by_the_weight_of_the_signals_it_has():
+    s = Settings(w_chance=0.3, w_odds=0.3, half_life_days=math.inf, prior=1e9)
 
-    def home_mu(**signals):  # with one game, home_mu * ratings reproduces the signal
-        r = fit([Match("A", "B", day(0), 2, 2, **signals)], s, day(0))
-        return r.home_mu * r.attack["A"] * r.defence["B"]
+    def home_mu(**signals):  # ratings pinned to 1, so this is the weighted mean signal
+        full = Match("A", "B", day(0), 4, 4, hc=4.0, ac=4.0, ho=4.0, ao=4.0)
+        return fit([full, Match("B", "A", day(1), 2, 2, **signals)], s, day(2)).home_mu
 
-    assert home_mu() == pytest.approx(2)
-    assert home_mu(hc=1.0, ac=1.0) == pytest.approx((0.4 * 2 + 0.3 * 1) / 0.7)
-    assert home_mu(ho=1.0, ao=1.0) == pytest.approx((0.4 * 2 + 0.3 * 1) / 0.7)
-    assert home_mu(hc=1.0, ac=1.0, ho=3.0, ao=3.0) == pytest.approx(0.8 + 0.3 + 0.9)
+    chance, odds = dict(hc=1.0, ac=1.0), dict(ho=1.0, ao=1.0)
+    assert home_mu() == pytest.approx((4 + 0.4 * 2) / 1.4)
+    assert home_mu(**chance) == pytest.approx((4 + 0.4 * 2 + 0.3 * 1) / 1.7)
+    assert home_mu(**odds) == pytest.approx((4 + 0.4 * 2 + 0.3 * 1) / 1.7)
+    assert home_mu(**chance, **odds) == pytest.approx((4 + 0.4 * 2 + 0.6 * 1) / 2)
 
 
-def test_goals_are_used_alone_when_they_have_no_weight_but_nothing_else_exists():
-    r = fit([Match("A", "B", day(0), 2, 2)], Settings(w_chance=0.5, w_odds=0.5), day(0))
-    assert r.home_mu == pytest.approx(2)
+def test_game_with_no_usable_signal_moves_the_table_but_not_the_ratings():
+    s = Settings(w_chance=0.1, w_odds=0.9)
+    known = [Match("A", "B", day(0), 2, 1, hc=1.5, ac=1.0, ho=1.8, ao=0.9),
+             Match("B", "A", day(3), 0, 0, ho=1.2, ao=1.3)]
+    late = Match("A", "B", day(7), 0, 9)
+    assert fit([*known, late], s, day(8)) == fit(known, s, day(8))
+    assert table([*known, late], {}) != table(known, {})
+    # nothing usable at all: every club is average, as before any game
+    assert fit([late], s, day(8)) == fit([replace(late, hg=None, ag=None)], s, day(8))
 
 
 def test_injury_effect_capped_and_expires():
@@ -123,7 +131,7 @@ def test_unknown_return_lasts_sixty_days():
     unknown = [Absence("B", "x", 0.05, None, "")]
 
     def at(kickoff, as_of):
-        return rates(Match("A", "B", kickoff, None, None), EVEN, Settings(), unknown,
+        return rates(Match("A", "B", kickoff, None, None), EVEN, Settings(injury_cap=0.08), unknown,
                      as_of=as_of)
 
     assert at(day(59), day(0)) == pytest.approx((1.5 * 1.05, 1.2 * 0.95))

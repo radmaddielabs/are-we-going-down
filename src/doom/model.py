@@ -16,12 +16,12 @@ UNKNOWN_RETURN = timedelta(days=60)
 @dataclass(frozen=True)
 class Settings:
     half_life_days: float = 60
-    prior: float = 8  # pull towards average, in goals
-    w_chance: float = 0.3
-    w_odds: float = 0.3  # goals get the rest of the weight
-    sigma: float = 0.12  # spread of each club's unknown true strength, log scale
+    prior: float = 0.5  # pull towards average, in goals
+    w_chance: float = 0.1
+    w_odds: float = 0.9  # goals get the rest of the weight
+    sigma: float = 0.06  # spread of each club's unknown true strength, log scale
     rest_coef: float = 0.0  # log scale, per day of rest difference
-    injury_cap: float = 0.08
+    injury_cap: float = 0.04
 
     def __post_init__(self):
         rules = {
@@ -52,30 +52,41 @@ def load_settings(path) -> Settings:
     return Settings(**json.loads(Path(path).read_text(encoding="utf-8")))
 
 
-def _signal(goals: float, chance: float | None, odds: float | None, s: Settings) -> float:
+def _signal(goals: float, chance: float | None, odds: float | None,
+            s: Settings) -> tuple[float, float]:
+    """(weighted mean of the signals this game has, their total weight)"""
     parts = [(1 - s.w_chance - s.w_odds, goals), (s.w_chance, chance), (s.w_odds, odds)]
     parts = [(weight, value) for weight, value in parts if value is not None]
     total = sum(weight for weight, _ in parts)
-    if not total:  # goals carry no weight and nothing else is known
-        return goals
-    return sum(weight * value for weight, value in parts) / total
+    if total < 1e-9:
+        return 0.0, 0.0
+    return sum(weight * value for weight, value in parts) / total, total
 
 
 def fit(matches, s: Settings, as_of: datetime) -> Ratings:
-    """Ratings from games played by `as_of`; a club without any is average."""
+    """Ratings from games played by `as_of`; a club without any is average.
+
+    A game whose odds or xG have not arrived counts for less, or not at all: its
+    weight is the settings weight of the signals it does have.
+    """
     clubs = sorted({club for m in matches for club in (m.home, m.away)})
     index = {club: i for i, club in enumerate(clubs)}
-    played = [m for m in matches if m.hg is not None and m.kickoff and m.kickoff <= as_of]
-    if not played:
+    games = []
+    for m in matches:
+        if m.hg is None or not m.kickoff or m.kickoff > as_of:
+            continue
+        home_goals, home_weight = _signal(m.hg, m.hc, m.ho, s)
+        away_goals, away_weight = _signal(m.ag, m.ac, m.ao, s)
+        weight = min(home_weight, away_weight)  # equal unless a source is half filled in
+        if weight:
+            age = (as_of - m.kickoff) / timedelta(days=1)
+            games.append((index[m.home], index[m.away], home_goals, away_goals,
+                          weight * 0.5 ** (age / s.half_life_days)))
+    if not games:
         average = dict.fromkeys(clubs, 1.0)
         return Ratings(average, dict(average), 1.5, 1.2)  # typical league averages
 
-    home = np.array([index[m.home] for m in played])
-    away = np.array([index[m.away] for m in played])
-    home_goals = np.array([_signal(m.hg, m.hc, m.ho, s) for m in played])
-    away_goals = np.array([_signal(m.ag, m.ac, m.ao, s) for m in played])
-    age = np.array([(as_of - m.kickoff) / timedelta(days=1) for m in played])
-    w = 0.5 ** (age / s.half_life_days)
+    home, away, home_goals, away_goals, w = map(np.array, zip(*games))
 
     def per_club(at_home, at_away):
         return (np.bincount(home, w * at_home, len(clubs))

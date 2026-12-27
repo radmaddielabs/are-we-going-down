@@ -2,9 +2,11 @@
 
 Run on 27 December 2026. Repeat it with `PYTHONPATH=src .venv/bin/python scripts/backtest.py`.
 
-**Short version.** The forecast beats every simpler method we tried on seasons it had not been
-tuned on. Nearly all the improvement comes from the betting odds. Chance quality adds nothing we
-can measure once the odds are in. Rest between games did not help and is switched off.
+**Short version.** On seasons it had not been tuned on, the forecast scored better on average than
+every simpler method we tried. It clearly beat a model using goals only. Its lead over our best
+version without betting odds could be luck. Odds were the largest single gain in the first five
+seasons, but how much they help is uncertain in the last four. Chance quality adds nothing we can
+measure once the odds are in. Rest between games is switched off.
 
 ## What we did
 
@@ -13,7 +15,10 @@ We took nine finished seasons, 2017-18 to 2025-26. In each we stopped the clock 
 compared it with what happened.
 
 - The first five seasons were used to choose the settings.
-- The last four were scored once with those settings. Nothing was changed afterwards.
+- The last four were used to check those settings. No setting was changed after seeing them.
+  They did have a veto on rest, which had to help in both sets to be used.
+- Later we also changed how games with missing odds are treated, and tested that on both sets
+  (see "When odds are late").
 
 There are two scores, and lower is better for both:
 
@@ -33,6 +38,9 @@ There are two scores, and lower is better for both:
 | "The bottom three now go down" | - | - | 0.0667 | 0.0750 |
 | Bottom three now, at their usual rate | - | - | 0.0557 | 0.0644 |
 
+In the last four seasons the match score beat goals only by 0.0184 (range 0.0028 to 0.0340), but
+the best version without odds by only 0.0075 (range -0.0026 to 0.0181), so that lead may be luck.
+
 The last-four columns are the fair ones. The first five seasons were used for tuning, so those
 numbers flatter us.
 
@@ -49,30 +57,66 @@ seasons those ranges are rough, and probably too narrow.
 
 | Ingredient | First five seasons | Last four seasons | Verdict |
 |---|---|---|---|
-| Betting odds | +0.0299 [+0.0224, +0.0384] | +0.0111 [+0.0012, +0.0252] | Helps |
+| Betting odds, against the best version without them | +0.0184 [+0.0116, +0.0275] | +0.0075 [-0.0026, +0.0181] | Helped in the first five, uncertain in the last four |
+| Betting odds, simply removed | +0.0299 [+0.0224, +0.0384] | +0.0111 [+0.0012, +0.0252] | Helps, but an easier test |
 | Chance quality | -0.0003 [-0.0007, +0.0001] | +0.0015 [-0.0003, +0.0028] | No measurable help |
 | Recent games count more | +0.0003 [-0.0005, +0.0014] | +0.0038 [+0.0019, +0.0056] | Unproven: helped only in the later set |
 | Rest between games | 0 (switched off) | 0 (switched off) | Did not help |
 
-- **Odds.** Taking them out here leaves chance quality alone. Against the best version without
-  odds, the gain is +0.0184 [+0.0116, +0.0275], then +0.0075 [-0.0026, +0.0181]. So the size of the
-  benefit is uncertain on the later seasons.
+- **Odds.** Simply removing them leaves chance quality alone, which is a weak opponent. The fairer
+  test is against the best version we could tune without odds, and that is the first row.
 - **Chance quality.** It keeps a 10% weight only because of a rule set before the test: when
   settings score almost the same, take the one closest to where we started. Odds alone scored a
   hair better in the first five seasons. Without odds, adding chance quality to goals does help
   (+0.0100 [+0.0036, +0.0144], then +0.0110 [+0.0054, +0.0181]). The likely reason is that
   bookmakers already take it into account.
-- **Goals** end up with no weight of their own. Scores still set the points table, and they are
-  used for a game whose odds and xG have not arrived yet.
-- **Rest.** Giving the better-rested club a small boost made the score worse in both sets
-  (-0.0003 and -0.0016).
+- **Goals** end up with no weight in the ratings. Scores still set the points table.
+- **Rest.** Giving the better-rested club a small boost scored worse by 0.0003 [-0.0004, +0.0009]
+  in the first five seasons, which is within noise, and by 0.0016 [+0.0007, +0.0026] in the last
+  four. Oddly, a small boost to the *less* rested club scored better in the last four (by 0.0013
+  [+0.0004, +0.0023]) but not in the first five (worse by 0.0001 [-0.0006, +0.0006]). We only use
+  rest if it helps in both sets, so it stays off.
+
+## When odds are late
+
+Odds and xG arrive a few days after a game. At first we rated such games on the score alone, at
+full weight, even though scores had earned no weight. That mattered: on 27 December seven games
+were waiting, and that rule put Everton at 17.8% where the new one says 9.5%.
+
+The new rule: a game counts only as much as the information we have for it. With odds only it
+counts 90%, with xG only 10%, and with neither it does not touch the ratings. It always counts in
+the table.
+
+We tested both rules by hiding the odds and shots of the last 7 games, then the last 10, at every
+stopping point:
+
+| | Match, first five | Match, last four | Relegation, first five | Relegation, last four |
+|---|---|---|---|---|
+| Nothing missing | 0.9515 | 0.9825 | 0.0481 | 0.0409 |
+| Last 7 missing, old rule | 0.9575 | 0.9866 | 0.0536 | 0.0434 |
+| Last 7 missing, **new rule** | 0.9519 | 0.9839 | 0.0480 | 0.0415 |
+| Last 10 missing, old rule | 0.9612 | 0.9886 | 0.0574 | 0.0429 |
+| Last 10 missing, **new rule** | 0.9522 | 0.9845 | 0.0484 | 0.0422 |
+
+New rule minus old rule, so minus means the new one is better:
+
+| | First five seasons | Last four seasons |
+|---|---|---|
+| Match, last 7 | -0.0056 [-0.0080, -0.0027] | -0.0027 [-0.0123, +0.0040] |
+| Match, last 10 | -0.0090 [-0.0142, -0.0035] | -0.0041 [-0.0116, +0.0015] |
+| Relegation, last 7 | -0.0056 [-0.0119, -0.0003] | -0.0019 [-0.0091, +0.0032] |
+| Relegation, last 10 | -0.0090 [-0.0138, -0.0039] | -0.0007 [-0.0062, +0.0049] |
+
+The new rule was better on average in all eight comparisons. It was clearly better in the first
+five seasons. In the last four the gain could be luck, and most of the match gain came from one
+season, 2024-25.
 
 ## Chosen settings
 
 | Setting | Was | Now | Why |
 |---|---|---|---|
 | Half-life of a game, days | 60 | 60 | 30 days to "never fades" all scored within 0.001 |
-| Pull towards average, goals | 8 | 0.5 | Lower was better at every step; going below 0.5 gained less than 0.0005 |
+| Pull towards average, goals | 8 | 0.5 | Lower was better at every step; going below 0.5 gained less than 0.0005 in a separate check that is not in the script |
 | Weight on chance quality | 0.3 | 0.1 | See above |
 | Weight on odds | 0.3 | 0.9 | See above |
 | Unknown strength of each club | 0.12 | 0.06 | See below |
@@ -83,7 +127,8 @@ Nine of 2,640 combinations were within 0.0005 of the best, and we took the one n
 starting values. We first tried pulls of 4 and up; the best was at the edge, so we added lower
 ones. That was done on the first five seasons only.
 
-**Unknown strength** was chosen on the relegation score in the first five seasons:
+**Unknown strength** was chosen on the relegation score in the first five seasons. We wrote the
+rule for choosing it after seeing this curve, but before scoring the last four seasons:
 
 | Setting | 0 | 0.06 | 0.12 | 0.18 | 0.24 | 0.30 |
 |---|---|---|---|---|---|---|
@@ -111,7 +156,11 @@ there is less evidence here than the counts suggest.
 
 Old seasons have no xG, so the test above used shots on target instead. For real xG we have only
 this season: fit on the first 100 games, scored on the next 67. At the chosen weight xG improved
-the match score by 0.0026, give or take 0.0058. That could easily be luck.
+the match score by 0.0026, give or take 0.0058. That could easily be luck. Without odds, using
+only xG scored 0.0034 worse than using only goals, give or take 0.0951, which tells us nothing.
+
+The forecast itself scored 1.0853 on those 67 games, barely better than a blind guess (1.099).
+That is too few games to judge it by.
 
 ## Limits
 
@@ -123,7 +172,7 @@ the match score by 0.0026, give or take 0.0058. That could easily be luck.
 - Injuries were not in the past-season forecasts.
 - Real kick-off dates of later games were used, including rearranged ones. With rest switched off
   that makes no difference to the forecast.
-- Odds arrive a few days late. Until then a new game is judged on its score alone, which this
-  test did not cover.
+- Games waiting for their odds are left out of the ratings for a few days, so a very recent change
+  in form shows up late.
 - The ratings assume clubs stay about as good as they are now. New managers and January signings
   are not foreseen.

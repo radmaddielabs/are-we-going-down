@@ -104,13 +104,14 @@ def test_removing_the_only_signal_leaves_goals():
     assert (s.w_chance, s.w_odds) == (0, 0)
 
 
-def test_near_ties_go_to_the_setting_closest_to_the_defaults():
-    near, far = Settings(half_life_days=90), Settings(half_life_days=30, prior=1)
+def test_near_ties_go_to_the_setting_closest_to_the_starting_values():
+    near = replace(backtest.STARTING, half_life_days=90)
+    far = replace(backtest.STARTING, half_life_days=30, prior=1)
     assert backtest.pick([near, far], [0.9503, 0.9500]) == near
     assert backtest.pick([near, far], [0.9520, 0.9500]) == far
 
 
-def test_sigma_only_moves_off_the_default_on_clear_evidence():
+def test_sigma_only_moves_off_the_starting_value_on_clear_evidence():
     base = np.array([0.05, 0.06, 0.04, 0.05, 0.05])
     noise = np.array([0.002, -0.003, 0.001, -0.002, 0.001])
     briers = np.column_stack([base] * len(backtest.SIGMAS))
@@ -119,3 +120,57 @@ def test_sigma_only_moves_off_the_default_on_clear_evidence():
     assert backtest.pick_sigma(briers) == 0.12
     briers[:, first] = base - 0.004  # better in every season
     assert backtest.pick_sigma(briers) == backtest.SIGMAS[first]
+
+
+def test_rest_stays_off_unless_it_helps_on_both_sets():
+    off = backtest.RESTS.index(0.0)
+    flat = np.full(len(backtest.RESTS), 0.95)
+    better = flat.copy()
+    better[off + 1] = 0.94
+    assert backtest.pick_rest(better, flat) == 0
+    assert backtest.pick_rest(flat, better) == 0
+    assert backtest.pick_rest(better, better) == backtest.RESTS[off + 1]
+
+
+def test_late_signals_are_blanked_for_the_last_games_seen():
+    ms = season()
+    late = backtest.as_seen(ms, CUTOFF, late=7)
+    full = backtest.as_seen(ms, CUTOFF)
+    assert late[:13] == full[:13] and late[20:] == full[20:]
+    assert all((m.hg, m.ag) == (2, 1) and m.hc is m.ac is m.hsot is m.ho is m.ao is None
+               for m in late[13:20])
+    # the old rule used the score itself, at full weight
+    old = backtest.as_seen(ms, CUTOFF, late=7, old_rule=True)
+    assert all((m.hc, m.ac, m.ho, m.ao) == (2, 1, 2, 1) for m in old[13:20])
+
+
+def test_shots_that_have_not_arrived_do_not_set_the_goals_per_shot():
+    ms = season()
+    ms[19] = replace(ms[19], hsot=50, asot=50)
+    first = backtest.as_seen(ms, CUTOFF, late=1)[0]
+    assert (first.hc, first.ac) == pytest.approx((5 * 3 / 9, 4 * 3 / 9))
+
+
+def test_bottom_three_odds_by_hand(monkeypatch):
+    # A beats everyone, B all but A and so on, so D, E and F are the bottom three
+    ms = [replace(m, hg=int(m.home < m.away), ag=int(m.home > m.away)) for m in season()]
+    monkeypatch.setattr(backtest, "load_season", lambda code: ms)
+    odds = backtest.bottom_three_odds("x", 3, 0.8)
+    assert odds == pytest.approx(dict(A=0.2, B=0.2, C=0.2, D=0.8, E=0.8, F=0.8))  # adds up to 3
+
+
+def test_result_rate_losses_by_hand(monkeypatch):
+    # 20 games seen: 10 home wins, 5 draws, 5 away wins. Later: 6 home wins, 4 draws.
+    scores = [(1, 0)] * 10 + [(1, 1)] * 5 + [(0, 1)] * 5 + [(1, 0)] * 6 + [(1, 1)] * 4
+    ms = [replace(m, hg=h, ag=a) for m, (h, a) in zip(season(), scores)]
+    monkeypatch.setattr(backtest, "load_season", lambda code: ms)
+    monkeypatch.setattr(backtest, "CUTOFFS", (CUTOFF,))
+    assert backtest.result_rate_losses("x") == pytest.approx(0.6 * np.log(2) + 0.4 * np.log(4))
+
+
+def test_interval_by_hand():
+    assert backtest.interval([0.3, 0.3, 0.3]) == pytest.approx((0.3, 0.3))
+    # two seasons: resampled means are 0, 0.5, 1 with chances 1/4, 1/2, 1/4
+    assert backtest.interval([0, 1]) == (0, 1)
+    # one odd season in ten: means of 0 (35% of the time) up to 0.3 (98.7% at or below)
+    assert backtest.interval([1] + [0] * 9) == pytest.approx((0, 0.3))

@@ -3,7 +3,7 @@
 Run: PYTHONPATH=src .venv/bin/python scripts/backtest.py
 
 Settings are chosen on the SEARCH seasons only. The CONFIRM seasons are scored
-once, with those settings. Results are explained in docs/backtest.md.
+with those settings; they can veto rest_coef but choose nothing. Results are explained in docs/backtest.md.
 """
 
 import math
@@ -34,7 +34,10 @@ PRIORS = (0.5, 1, 2, 4, 8)
 WEIGHTS = tuple((c / 10, o / 10) for c in range(11) for o in range(11 - c))
 RESTS = (-0.02, -0.01, 0.0, 0.01, 0.02, 0.03, 0.04)
 SIGMAS = (0.0, 0.06, 0.12, 0.18, 0.24, 0.30)
+STARTING = Settings(half_life_days=60, prior=8, w_chance=0.3, w_odds=0.3, sigma=0.12,
+                    rest_coef=0.0, injury_cap=0.08)  # before any testing; settles ties
 TIE = 0.0005  # log loss differences smaller than this are treated as a tie
+NO_SIGNALS = dict.fromkeys(SIGNALS)
 FACTORS = ("chance quality", "odds", "recency", "rest")
 
 
@@ -43,21 +46,28 @@ load_season = lru_cache(maxsize=None)(data.load_season)  # parsing one takes hal
 
 # --- one season, seen from part-way through ---
 
-def as_seen(matches, cutoff: int):
+def as_seen(matches, cutoff: int, late: int = 0, old_rule: bool = False):
     """The season as it looked after `cutoff` * 10 games, later ones blanked.
 
     Old seasons have no xG, so chance quality is shots on target times the goals
     per shot on target seen so far.
+
+    `late` hides the shots and odds, but not the score, of the last games seen, as
+    if they had not arrived. `old_rule` rates those games on the score alone, at
+    full weight, by using it in place of each missing signal.
     """
     ordered = sorted(matches, key=lambda m: m.kickoff)
     seen, later = ordered[:cutoff * 10], ordered[cutoff * 10:]
-    per_shot = sum(m.hg + m.ag for m in seen) / sum(m.hsot + m.asot for m in seen)
-    return ([replace(m, hc=m.hsot * per_shot, ac=m.asot * per_shot) for m in seen]
+    arrived, waiting = seen[:len(seen) - late], seen[len(seen) - late:]
+    per_shot = (sum(m.hg + m.ag for m in arrived) / sum(m.hsot + m.asot for m in arrived))
+    fill = ((lambda m: dict(hc=m.hg, ac=m.ag, ho=m.hg, ao=m.ag)) if old_rule else (lambda m: {}))
+    return ([replace(m, hc=m.hsot * per_shot, ac=m.asot * per_shot) for m in arrived]
+            + [replace(m, **NO_SIGNALS | fill(m)) for m in waiting]
             + [_blank(m) for m in later])
 
 
 def _blank(m):
-    return replace(m, hg=None, ag=None, **dict.fromkeys(SIGNALS))
+    return replace(m, hg=None, ag=None, **NO_SIGNALS)
 
 
 def _fitted(seen, s: Settings):
@@ -116,17 +126,17 @@ def relegated(code: str, matches) -> set:
 
 def _season_log_losses(job):
     """One season's log loss for each of many settings."""
-    code, settings, cutoffs = job
+    code, settings, cutoffs, view = job
     ordered = sorted(load_season(code), key=lambda m: m.kickoff)
-    views = [(seen := as_seen(ordered, c), rest_days(seen), ordered[c * 10:]) for c in cutoffs]
+    views = [(seen := as_seen(ordered, c, **view), rest_days(seen), ordered[c * 10:]) for c in cutoffs]
     return [float(np.concatenate([_losses(_result_forecast(seen, s, rest), later)
                                   for seen, rest, later in views]).mean()) for s in settings]
 
 
 def _season_odds(job):
     """One season's relegation chances: [settings][cutoff] -> {club: chance}."""
-    code, settings, cutoffs = job
-    views = [as_seen(load_season(code), c) for c in cutoffs]
+    code, settings, cutoffs, view = job
+    views = [as_seen(load_season(code), c, **view) for c in cutoffs]
     return [[_relegation_forecast(seen, s, SIMULATIONS) for seen in views] for s in settings]
 
 
@@ -137,7 +147,7 @@ def _season_briers(code, odds):
 
 def score(seasons, settings: Settings, cutoffs=CUTOFFS) -> dict:
     """Every season has the same number of games, so seasons are averaged equally."""
-    jobs = [(code, [settings], cutoffs) for code in seasons]
+    jobs = [(code, [settings], cutoffs, {}) for code in seasons]
     return {"log_loss": float(np.mean([_season_log_losses(job) for job in jobs])),
             "brier": float(np.mean([_season_briers(job[0], _season_odds(job)) for job in jobs]))}
 
@@ -157,29 +167,37 @@ def without(factor: str, s: Settings) -> Settings:
     return replace(s, **{removed: 0.0, kept: share})
 
 
-def _steps_from_default(s: Settings) -> float:
-    d = Settings()
+def _steps_from_start(s: Settings) -> float:
+    d = STARTING
     return (abs(HALF_LIVES.index(s.half_life_days) - HALF_LIVES.index(d.half_life_days))
             + abs(PRIORS.index(s.prior) - PRIORS.index(d.prior))
             + 10 * abs(s.w_chance - d.w_chance) + 10 * abs(s.w_odds - d.w_odds))
 
 
 def pick(grid, losses) -> Settings:
-    """The setting nearest the defaults among those tied for the lowest loss."""
-    tied = [(round(_steps_from_default(s), 6), loss, i)
+    """The setting nearest the starting values among those tied for the lowest loss."""
+    tied = [(round(_steps_from_start(s), 6), loss, i)
             for i, (s, loss) in enumerate(zip(grid, losses)) if loss <= min(losses) + TIE]
     return grid[min(tied)[2]]
 
 
 def pick_sigma(briers) -> float:
-    """The sigma nearest the default that is not clearly worse than the best one.
+    """The sigma nearest the starting value that is not clearly worse than the best one.
 
     `briers` is [season][SIGMAS]; clearly worse means the interval excludes 0.
     """
     best = briers.mean(axis=0).argmin()
     fine = [x for i, x in enumerate(SIGMAS)
             if i == best or interval(briers[:, i] - briers[:, best])[0] <= 0]
-    return min(fine, key=lambda x: abs(x - Settings().sigma))
+    return min(fine, key=lambda x: abs(x - STARTING.sigma))
+
+
+def pick_rest(search_losses, confirm_losses) -> float:
+    """0 unless another value beats it on both sets; then the best of those on SEARCH."""
+    off = RESTS.index(0.0)
+    helps = [i for i in range(len(RESTS)) if search_losses[i] < search_losses[off]
+             and confirm_losses[i] < confirm_losses[off]]
+    return RESTS[min(helps, key=lambda i: search_losses[i])] if helps else 0.0
 
 
 def interval(by_season) -> tuple[float, float]:
@@ -191,15 +209,15 @@ def interval(by_season) -> tuple[float, float]:
 
 # --- the report ---
 
-def log_losses(pool, seasons, settings):
+def log_losses(pool, seasons, settings, **view):
     """Array of [season][setting]."""
     return np.array(list(pool.map(_season_log_losses,
-                                  [(code, settings, CUTOFFS) for code in seasons])))
+                                  [(code, settings, CUTOFFS, view) for code in seasons])))
 
 
-def relegation(pool, seasons, settings):
+def relegation(pool, seasons, settings, **view):
     """([season][setting] Brier scores, the forecasts behind them)."""
-    odds = list(pool.map(_season_odds, [(code, settings, CUTOFFS) for code in seasons]))
+    odds = list(pool.map(_season_odds, [(code, settings, CUTOFFS, view) for code in seasons]))
     return np.array([_season_briers(c, o) for c, o in zip(seasons, odds)]), odds
 
 
@@ -218,7 +236,7 @@ def show_gain(label, by_season):
 def search(pool):
     """Uses the SEARCH seasons only. Returns the chosen settings and two simpler
     models, each at its own best: no odds, and goals only with equal weighting."""
-    grid = [Settings(half_life_days=h, prior=p, w_chance=c, w_odds=o)
+    grid = [replace(STARTING, half_life_days=h, prior=p, w_chance=c, w_odds=o)
             for h, p, (c, o) in product(HALF_LIVES, PRIORS, WEIGHTS)]
     losses = log_losses(pool, SEARCH, grid).mean(axis=0)
     print(f"{len(grid)} settings, {int((losses <= losses.min() + TIE).sum())} "
@@ -239,15 +257,10 @@ def search(pool):
     goals_only = grid[best_where(
         lambda s: s.w_odds == s.w_chance == 0 and s.half_life_days == math.inf)]
 
-    options = [replace(chosen, rest_coef=c) for c in RESTS]
-    rest_losses = log_losses(pool, SEARCH, options).mean(axis=0)
-    print("  by rest_coef: " + "  ".join(f"{c}:{l:.5f}" for c, l in zip(RESTS, rest_losses)))
-    chosen = options[rest_losses.argmin()]
-
     briers, _ = relegation(pool, SEARCH, [replace(chosen, sigma=x) for x in SIGMAS])
     print("  Brier by sigma: "
           + "  ".join(f"{x}:{b:.5f}" for x, b in zip(SIGMAS, briers.mean(axis=0))))
-    default = SIGMAS.index(Settings().sigma)
+    default = SIGMAS.index(STARTING.sigma)
     for i, x in enumerate(SIGMAS):
         if i != default:
             show_gain(f"Brier gain, {x} over {SIGMAS[default]}", briers[:, default] - briers[:, i])
@@ -256,6 +269,31 @@ def search(pool):
     print(f"NO ODDS    {describe(no_odds)}")
     print(f"GOALS ONLY {describe(goals_only)}")
     return chosen, no_odds, goals_only
+
+
+def choose_rest(pool, chosen) -> float:
+    """The one choice that looks at both sets: CONFIRM can only veto it."""
+    options = [replace(chosen, rest_coef=c) for c in RESTS]
+    curves = [log_losses(pool, seasons, options).mean(axis=0) for seasons in (SEARCH, CONFIRM)]
+    for name, curve in zip(("first five", "last four "), curves):
+        print(f"  {name}  " + "  ".join(f"{c}:{l:.5f}" for c, l in zip(RESTS, curve)))
+    return pick_rest(*curves)
+
+
+def check_late_signals(pool, seasons, chosen):
+    """What to do with recent games whose shots and odds have not arrived."""
+    trials = [("all signals present", {})]
+    for late in (7, 10):
+        trials += [(f"last {late} missing, old rule", dict(late=late, old_rule=True)),
+                   (f"last {late} missing, new rule", dict(late=late))]
+    scores = [(log_losses(pool, seasons, [chosen], **view)[:, 0],
+               relegation(pool, seasons, [chosen], **view)[0][:, 0]) for _, view in trials]
+    for (label, _), (loss, brier) in zip(trials, scores):
+        print(f"  {label:28s} log loss {loss.mean():.4f}  Brier {brier.mean():.4f}")
+    print("  new rule minus old rule, minus = new rule better")
+    for late, old, new in ((7, 1, 2), (10, 3, 4)):
+        for k, name in enumerate(("log loss", "Brier")):
+            show_gain(f"last {late}, {name}", scores[new][k] - scores[old][k])
 
 
 def result_rate_losses(code: str) -> float:
@@ -371,7 +409,11 @@ def main():
 
     with ProcessPoolExecutor(WORKERS) as pool:
         print(f"\n== Choosing settings on {', '.join(SEARCH)} ==")
-        models = search(pool)
+        chosen, no_odds, goals_only = search(pool)
+        print("\n== Rest between games: log loss by rest_coef ==")
+        chosen = replace(chosen, rest_coef=choose_rest(pool, chosen))
+        print(f"  using {chosen.rest_coef}")
+        models = chosen, no_odds, goals_only
         stay_down = stay_down_rates()
         print(f"  bottom three who went down, after {CUTOFFS} rounds: "
               + ", ".join(f"{p:.0%}" for p in stay_down))
@@ -379,12 +421,15 @@ def main():
         forecasts = compare(pool, SEARCH, *models, stay_down)
         print(f"\n== Confirmation ({', '.join(CONFIRM)}), nothing retuned ==")
         confirmed = compare(pool, CONFIRM, *models, stay_down)
+        for seasons in (SEARCH, CONFIRM):
+            print(f"\n== Late odds and shots ({', '.join(seasons)}) ==")
+            check_late_signals(pool, seasons, chosen)
     print("\n== Do the percentages mean what they say? Confirmation seasons ==")
     calibration(confirmed)
     print("   All nine seasons")
     calibration(forecasts | confirmed)
     print("\n== xG this season (weak evidence) ==")
-    check_xg(current, models[0])
+    check_xg(current, chosen)
 
 
 if __name__ == "__main__":
