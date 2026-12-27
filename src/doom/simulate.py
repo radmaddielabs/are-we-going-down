@@ -1,0 +1,146 @@
+"""Play out the rest of the season many times and count relegations."""
+
+from dataclasses import dataclass, replace
+from datetime import datetime
+
+import numpy as np
+
+from doom.model import Ratings, Settings, rates, rest_days
+
+RELEGATED = 3
+RIVAL_POINTS = 10
+MAX_GOALS = 12
+
+
+@dataclass(frozen=True)
+class Outcome:
+    pct: float  # 0 to 100
+    position: int
+    points: int
+    gap: int  # points above 18th; if in the bottom three, above (so minus) 17th
+    settled: str | None  # "safe" | "down"
+
+
+def table(matches, deductions: dict[str, int]) -> list[tuple[str, int, int, int]]:
+    """(club, points, goal difference, goals), best first."""
+    rows = {club: [0, 0, 0] for m in matches for club in (m.home, m.away)}
+    unknown = set(deductions) - set(rows)
+    if unknown:
+        raise ValueError(f"unknown clubs in deductions: {sorted(unknown)}")
+    for m in matches:
+        if m.hg is None:
+            continue
+        for club, scored, conceded in ((m.home, m.hg, m.ag), (m.away, m.ag, m.hg)):
+            row = rows[club]
+            row[0] += 3 if scored > conceded else scored == conceded
+            row[1] += scored - conceded
+            row[2] += scored
+    for club, points in deductions.items():
+        rows[club][0] -= points
+    return sorted(((club, *row) for club, row in rows.items()),
+                  key=lambda row: (-row[1], -row[2], -row[3], row[0]))
+
+
+def _rated_average(r: Ratings, clubs) -> Ratings:
+    ones = dict.fromkeys(clubs, 1.0)
+    return replace(r, attack=r.attack | ones, defence=r.defence | ones)
+
+
+def _poisson(rate: np.ndarray, u: np.ndarray) -> np.ndarray:
+    """The goals at quantile `u`, so equal draws and rates give equal goals."""
+    goals = np.zeros(len(u))
+    p = np.exp(-rate)
+    cumulative = p.copy()
+    for k in range(1, MAX_GOALS + 1):
+        goals += u > cumulative
+        p *= rate / k
+        cumulative += p
+    return goals
+
+
+def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions,
+                    n: int, seed: int, as_of: datetime | None = None,
+                    neutral_opponents: bool = False, average_rivals: bool = False,
+                    club: str = "Everton") -> dict[str, float]:
+    """Each club's chance of finishing in the bottom three, as a fraction.
+
+    `neutral_opponents` rates `club`'s remaining opponents as average, in those
+    games only. `average_rivals` rates every other club now within 10 points as
+    average, only in games without `club`. Neither changes the random draws, so
+    differences between runs with one seed come from the switches.
+
+    `as_of` (default: the latest played kickoff) only decides which absences count.
+    """
+    if as_of is None:
+        as_of = max((m.kickoff for m in matches if m.hg is not None and m.kickoff), default=None)
+    standings = {name: row for name, *row in table(matches, deductions)}
+    clubs = sorted(standings)
+    index = {name: i for i, name in enumerate(clubs)}
+
+    own_games = other_games = ratings
+    if neutral_opponents:
+        own_games = _rated_average(ratings, set(clubs) - {club})
+    if average_rivals:
+        other_games = _rated_average(ratings, [
+            name for name in clubs
+            if name != club and abs(standings[name][0] - standings[club][0]) <= RIVAL_POINTS])
+
+    shift_rng, goal_rng, tie_rng = np.random.default_rng(seed).spawn(3)
+    attack, defence = s.sigma * shift_rng.standard_normal((2, len(clubs), n))
+    points, difference, scored = (
+        np.repeat(np.array([[standings[name][k]] for name in clubs], dtype=float), n, axis=1)
+        for k in range(3))
+
+    for m, rest in zip(matches, rest_days(matches)):
+        if m.hg is not None:
+            continue
+        r = own_games if club in (m.home, m.away) else other_games
+        home_rate, away_rate = rates(m, r, s, absences, rest, as_of=as_of)
+        h, a = index[m.home], index[m.away]
+        u_home, u_away = goal_rng.random((2, n))
+        hg = _poisson(home_rate * np.exp(attack[h] + defence[a]), u_home)
+        ag = _poisson(away_rate * np.exp(attack[a] + defence[h]), u_away)
+        points[h] += 3 * (hg > ag) + (hg == ag)
+        points[a] += 3 * (ag > hg) + (hg == ag)
+        difference[h] += hg - ag
+        difference[a] += ag - hg
+        scored[h] += hg
+        scored[a] += ag
+
+    # One sortable number: each part is too small to outweigh the one before it
+    score = points * 1e6 + difference * 1e3 + scored + tie_rng.random(scored.shape)
+    down = np.argpartition(score, RELEGATED - 1, axis=0)[:RELEGATED]
+    counts = np.bincount(down.ravel(), minlength=len(clubs))
+    return {name: float(counts[i] / n) for name, i in index.items()}
+
+
+def _settled(matches, standings, club: str) -> str | None:
+    """Decided by points alone, ignoring goal difference."""
+    left = dict.fromkeys((row[0] for row in standings), 0)
+    for m in matches:
+        if m.hg is None:
+            left[m.home] += 1
+            left[m.away] += 1
+    points = {row[0]: row[1] for row in standings}
+    others = [name for name in points if name != club]
+    if sum(points[o] + 3 * left[o] < points[club] for o in others) >= RELEGATED:
+        return "safe"
+    if sum(points[o] > points[club] + 3 * left[club] for o in others) >= len(points) - RELEGATED:
+        return "down"
+    return None
+
+
+def simulate(matches, ratings: Ratings, s: Settings, absences, deductions,
+             club: str = "Everton", n: int = 20000, seed: int = 1,
+             neutral_opponents: bool = False, average_rivals: bool = False, *,
+             as_of: datetime | None = None) -> Outcome:
+    """`club`'s place in the table now, and its chance of going down."""
+    odds = relegation_odds(matches, ratings, s, absences, deductions, n, seed, as_of,
+                           neutral_opponents, average_rivals, club)
+    standings = table(matches, deductions)
+    position = [row[0] for row in standings].index(club) + 1
+    points = standings[position - 1][1]
+    in_drop = position > len(standings) - RELEGATED
+    line = standings[-RELEGATED - 1 if in_drop else -RELEGATED][1]
+    return Outcome(100 * odds[club], position, points, points - line,
+                   _settled(matches, standings, club))

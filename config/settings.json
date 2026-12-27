@@ -1,0 +1,9 @@
+{
+  "half_life_days": 60,
+  "prior": 8,
+  "w_chance": 0.3,
+  "w_odds": 0.3,
+  "sigma": 0.12,
+  "rest_coef": 0.0,
+  "injury_cap": 0.08
+}
