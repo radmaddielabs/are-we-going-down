@@ -21,7 +21,8 @@ node --test tests/*.test.mjs            # the page; needs Node 22 or later, no p
 ```
 
 Both updates write to `site/data`. If one fails, its old values and date stay and the command exits
-non-zero. `.github/workflows/update.yml` runs both twice a day.
+non-zero. The number fails on purpose if a finished game more than 10 days old has no match odds.
+`.github/workflows/update.yml` runs both every morning and late evening, UK time.
 
 To see the page, run this and open http://localhost:8000:
 
@@ -34,6 +35,18 @@ instead and open http://localhost:8000/site/?sample=1. This only works on your o
 
 How well the number did on past seasons: [docs/backtest.md](docs/backtest.md).
 
+## Publish it for the first time
+
+1. Push to a public GitHub repo and make the branch you want to publish the default one. GitHub only
+   runs schedules from the default branch.
+2. In Settings > Pages, set the source to "GitHub Actions".
+3. In Settings > Secrets and variables > Actions, add a repository secret called
+   `ANTHROPIC_API_KEY`. Without it the page still works, but the mood stops updating.
+4. In the Actions tab, choose "Daily update" and "Run workflow". It publishes the page when it ends.
+
+After that it looks after itself. Edits to the page go live at the next run, not when you push them,
+so run the workflow by hand if you can't wait.
+
 ## Points deductions
 
 The results feed doesn't show them. Add the club and the points to take off to
@@ -45,11 +58,18 @@ The results feed doesn't show them. Add the club and the points to take off to
 
 ## A new season
 
-The files freeze once the final game is in. When the new fixtures are out:
+The files freeze once the final game is in. Wait until the new fixtures are out and
+football-data.co.uk has a results file for the new season, usually after the first games. Until then
+the number can't update. Then:
 
 1. Delete `site/data/latest.json` and `site/data/history.json`.
 2. Set `config/deductions.json` back to `{}`, or to any deductions that carry over.
 3. Run both updates. If the number fails with "unknown club names", a promoted club is spelled
    differently in the two sources: add it to `NAMES` in `src/doom/data.py`.
+4. Turn the schedule back on: in the Actions tab, choose "Daily update" and "Enable workflow". GitHub
+   switches schedules off in public repos after 60 days without activity.
+
+Take the early numbers lightly. They start close to 15% for every club, and we have not tested them
+before round 12.
 
 Made by a fan, just for fun. Not connected to Everton Football Club.

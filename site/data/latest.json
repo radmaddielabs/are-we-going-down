@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-27T16:01:30+00:00",
+  "as_of": "2026-12-27T16:16:11+00:00",
   "pct": 8.53,
   "display": "9%",
   "verdict": "Probably not.",
@@ -14,22 +14,26 @@
    {
     "id": "form",
     "delta": -0.4,
-    "text": "Seven league games without a win, but it's barely changed how we're rated."
+    "text": "Seven league games without a win, but it's barely changed how we're rated.",
+    "without": "9%"
    },
    {
     "id": "fixtures",
     "delta": -0.1,
-    "text": "Man City at home next in the league, then Leeds away."
+    "text": "Man City at home next in the league, then Leeds away.",
+    "without": "9%"
    },
    {
     "id": "injuries",
     "delta": -1.5,
-    "text": "Out or doubtful: Grealish and Nørgaard (estimate)"
+    "text": "Out or doubtful: Grealish and Nørgaard, but other clubs are missing more (estimate)",
+    "without": "10%"
    },
    {
     "id": "rivals",
     "delta": -12.6,
-    "text": "The weakest near us: Hull, Ipswich and Coventry."
+    "text": "The weakest near us: Hull, Ipswich and Coventry.",
+    "without": "21%"
    }
   ]
  },

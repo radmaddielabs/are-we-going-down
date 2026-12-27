@@ -122,18 +122,39 @@ def out(player, share, until=None, club="Everton"):
     return Absence(club, player, share, until, "")
 
 
-@pytest.mark.parametrize("absences, text", [
-    ([], "Nobody listed as missing for us (estimate)"),
-    ([out("Salah", 0.09, club="Liverpool")], "Nobody listed as missing for us (estimate)"),
-    ([out("Back", 0.09, date(2026, 8, 15)), out("Certain", 0.0)], "Nobody listed as missing for us (estimate)"),
-    ([out("A", 0.01)], "Out or doubtful: A (estimate)"),
-    ([out("A", 0.01), out("B", 0.09)], "Out or doubtful: B and A (estimate)"),
-    ([out("A", 0.01), out("B", 0.09), out("C", 0.05)], "Out or doubtful: B, C and A (estimate)"),
-    ([out("A", 0.01), out("B", 0.09), out("C", 0.05), out("D", 0.02)],
-     "Out or doubtful: B, C, D and one more (estimate)"),
+A, B, C, D = out("A", 0.01), out("B", 0.09), out("C", 0.05), out("D", 0.02)
+
+
+@pytest.mark.parametrize("absences, who", [
+    ([], "Nobody listed as missing for us"),
+    ([out("Salah", 0.09, club="Liverpool")], "Nobody listed as missing for us"),
+    ([out("Back", 0.09, date(2026, 8, 15)), out("Certain", 0.0)], "Nobody listed as missing for us"),
+    ([A], "Out or doubtful: A"),
+    ([A, B], "Out or doubtful: B and A"),
+    ([A, B, C], "Out or doubtful: B, C and A"),
+    ([A, B, C, D], "Out or doubtful: B, C, D and one more"),
 ])
-def test_injuries_text(absences, text):
-    assert why.injuries_text(absences, START) == text
+def test_injuries_text_names_who_is_missing(absences, who):
+    for delta in (-1, 0, 1):
+        text = why.injuries_text(absences, START, delta)
+        assert text.startswith(who + ", ") and text.endswith(" (estimate)")
+
+
+@pytest.mark.parametrize("absences, delta, clause", [
+    ([A], -0.5, "but other clubs are missing more"),
+    ([A], -0.4, "but it about evens out across the league"),
+    ([A], 0.4, "but it about evens out across the league"),
+    ([A], 0.5, "and it hurts us more than most"),
+    ([A, B], -1.5, "but other clubs are missing more"),
+    ([A, B], 0, "but it about evens out across the league"),
+    ([A, B], 1.5, "and it hurts us more than most"),
+    ([], -0.5, "while other clubs are missing players"),
+    ([], 0, "and injuries elsewhere about even out"),
+    ([], 0.5, "but injuries elsewhere are hurting our chances"),
+])
+def test_injuries_text_agrees_with_its_delta(absences, delta, clause):
+    text = why.injuries_text(absences, START, delta)
+    assert text.endswith(f", {clause} (estimate)")
 
 
 def rated(clubs, **strength):
@@ -183,3 +204,4 @@ def test_reasons_are_base_minus_each_rerun():
     assert all(abs(delta) > 0.1 for delta in deltas.values())  # or the test proves nothing
     assert deltas["injuries"] > 0  # only Everton have anyone missing
     assert found[0]["text"] == why.form_text(ms, deltas["form"])
+    assert found[2]["text"] == why.injuries_text(absences, now, deltas["injuries"])

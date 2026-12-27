@@ -4,9 +4,11 @@ name: Daily update
 # copied to forks, so nobody outside the repo can get code near the Claude key.
 on:
   workflow_dispatch:
-  schedule:  # UTC: an hour later on the clock in British summer time
+  # UTC: an hour later on the clock in British summer time, when the late run is at
+  # 23:15. Any later and it would be saved under the next day's date.
+  schedule:
     - cron: "30 6 * * *"
-    - cron: "15 23 * * *"
+    - cron: "15 22 * * *"
 
 permissions: {}
 
@@ -50,6 +52,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
       - run: pip install -e ".[dev]"
       - run: pytest -q
       - run: node --test tests/*.test.mjs

@@ -20,6 +20,7 @@ import numpy as np
 FPL_URL = "https://fantasy.premierleague.com/api/"
 FD_URL = "https://www.football-data.co.uk/mmz4281/{code}/E0.csv"
 DOUBT_LASTS = timedelta(days=10)  # when no return date is given
+ODDS_LAG = timedelta(days=10)  # the CSV normally has a game's odds within a few days
 CACHE = Path(__file__).resolve().parents[2] / "cache"
 UK = ZoneInfo("Europe/London")
 
@@ -103,7 +104,10 @@ def _return_date(news: str, today: date) -> date | None:
     found = re.search(r"(?:Expected back|Suspended until) (\d{1,2} [A-Z][a-z]{2})", news)
     if not found:
         return None
-    named = datetime.strptime(f"{found[1]} 2000", "%d %b %Y")  # 2000 allows 29 Feb
+    try:
+        named = datetime.strptime(f"{found[1]} 2000", "%d %b %Y")  # 2000 allows 29 Feb
+    except ValueError:  # no such day, such as 31 Jun
+        return None
 
     def in_year(year):
         try:
@@ -172,6 +176,20 @@ def merge(fpl: list[Match], fd: list[Match]) -> list[Match]:
         raise ValueError(f"unknown club names in CSV: {sorted(unknown)}")
     extra = {(m.home, m.away): {s: getattr(m, s) for s in SIGNALS} for m in fd}
     return [replace(m, **extra.get((m.home, m.away), {})) for m in fpl]
+
+
+def require_odds(matches: list[Match], now: datetime) -> None:
+    """Raise if a game that finished long ago has no odds.
+
+    Odds carry most of the rating, so without them the number would be wrong, not just old.
+    """
+    late = [m for m in matches if m.hg is not None and m.kickoff and m.kickoff < now - ODDS_LAG
+            and (m.ho is None or m.ao is None)]
+    if late:
+        games = ", ".join(f"{m.home} v {m.away}" for m in late[:3])
+        raise ValueError(f"no odds for {len(late)} finished games more than {ODDS_LAG.days} days "
+                         f"old: {games}{', ...' if len(late) > 3 else ''}. "
+                         "Has football-data.co.uk stopped updating or renamed its columns?")
 
 
 def implied_goals(h: float, d: float, a: float,

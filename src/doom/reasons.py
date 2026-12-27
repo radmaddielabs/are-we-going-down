@@ -32,6 +32,16 @@ FORM_CLAUSES = {
              "and we're rated much the same as earlier in the season",
              "but we're rated better than earlier in the season"),
 }
+# Who we are missing -> what the delta says, which covers every club's injuries: they
+# hurt our chances, about cancel out, or help
+INJURY_CLAUSES = {
+    "some": ("and it hurts us more than most",
+             "but it about evens out across the league",
+             "but other clubs are missing more"),
+    "nobody": ("but injuries elsewhere are hurting our chances",
+               "and injuries elsewhere about even out",
+               "while other clubs are missing players"),
+}
 
 
 def reasons(matches, s, absences, deductions, base, as_of) -> list[dict]:
@@ -48,11 +58,11 @@ def reasons(matches, s, absences, deductions, base, as_of) -> list[dict]:
         rerun = simulate(matches, r, s, missing, deductions, as_of=as_of, **switch)
         return round(base.pct - rerun.pct, 1) + 0.0  # no -0.0
 
-    form = delta(r=all_season)
+    form, injuries = delta(r=all_season), delta(missing=())
     found = [
         ("form", form, form_text(matches, form)),
         ("fixtures", delta(neutral_opponents=True), fixtures_text(matches, as_of)),
-        ("injuries", delta(missing=()), injuries_text(absences, as_of)),
+        ("injuries", injuries, injuries_text(absences, as_of, injuries)),
         ("rivals", delta(average_rivals=True), rivals_text(matches, ratings, deductions)),
     ]
     return [{"id": name, "delta": change, "text": text} for name, change, text in found]
@@ -68,6 +78,10 @@ def _listed(names: list[str]) -> str:
 
 def _sentence(text: str) -> str:
     return text[0].upper() + text[1:]
+
+
+def _clause(clauses: tuple[str, str, str], delta: float) -> str:
+    return clauses[0 if delta >= 0.5 else 2 if delta <= -0.5 else 1]
 
 
 def _ours(matches) -> list:
@@ -99,8 +113,7 @@ def form_text(matches, delta: float) -> str:
     else:
         kind = "won" if wins else "lost" if defeats else "drew"
         text = f"{kind} the last league game"
-    clause = FORM_CLAUSES[kind][0 if delta >= 0.5 else 2 if delta <= -0.5 else 1]
-    return f"{_sentence(text)}, {clause}."
+    return f"{_sentence(text)}, {_clause(FORM_CLAUSES[kind], delta)}."
 
 
 def fixtures_text(matches, as_of) -> str:
@@ -124,16 +137,17 @@ def fixtures_text(matches, as_of) -> str:
     return f"{first}, then {opponent(dated[1])}."
 
 
-def injuries_text(absences, as_of) -> str:
-    """Only who is missing, because the delta covers every club and can go either way."""
+def injuries_text(absences, as_of, delta: float) -> str:
     ours = sorted((a for a in absences if a.club == CLUB and a.share > 0
                    and (a.until is None or a.until > as_of.date())), key=lambda a: -a.share)
     if not ours:
-        return "Nobody listed as missing for us (estimate)"
+        clause = _clause(INJURY_CLAUSES["nobody"], delta)
+        return f"Nobody listed as missing for us, {clause} (estimate)"
     names = [a.player for a in ours[:3]]
     if len(ours) > 3:
         names.append(f"{_number(len(ours) - 3)} more")
-    return f"Out or doubtful: {_listed(names)} (estimate)"
+    clause = _clause(INJURY_CLAUSES["some"], delta)
+    return f"Out or doubtful: {_listed(names)}, {clause} (estimate)"
 
 
 def rivals_text(matches, ratings, deductions) -> str:

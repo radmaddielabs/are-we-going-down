@@ -3,7 +3,12 @@ import { FACES, digits, edges, face, icon, svg, title, underline } from "./doodl
 const STALE_HOURS = 36;
 const HISTORY_DAYS = 14;
 const FIRST_IN_DROP = 18;
-const REASONS = { form: "Form", fixtures: "Fixtures", injuries: "Injuries", rivals: "Rivals" };
+const REASONS = { // `without` finishes "9% ...", the number if this reason were taken away
+  form: { label: "Form", without: "if every game counted the same" },
+  fixtures: { label: "Fixtures", without: "against average opponents" },
+  injuries: { label: "Injuries", without: "with everyone fit" },
+  rivals: { label: "Rivals", without: "if our rivals were average" },
+};
 const WORDS = ("no one two three four five six seven eight nine ten eleven twelve thirteen " +
   "fourteen fifteen sixteen seventeen eighteen nineteen").split(" ");
 
@@ -25,10 +30,11 @@ export function placeLine({ position, gap, settled }) {
   return `${ordinal(position)}, ${where}`;
 }
 
-export function movement(delta) {
-  const size = Math.abs(delta);
-  if (size < 0.5) return "barely matters";
-  return `${Math.round(size)}% ${delta < 0 ? "less" : "more"} doomed`;
+/** What the number would be without this reason. Nothing, once the season is settled. */
+export function effect({ id, delta, without }, settled) {
+  if (settled) return "";
+  if (!without || Math.abs(delta) < 0.5) return "barely matters";
+  return `${without} ${REASONS[id].without}`;
 }
 
 export function gapLine(number, mood) {
@@ -83,7 +89,7 @@ export function wantsSample({ hostname, search }) {
   return isLocal(hostname) && new URLSearchParams(search).get("sample") === "1";
 }
 
-// Same rule as display() in build.py, which does not save its answer for past days
+// Same rule as display() in build.py, for days saved before it kept its answer
 function percent(pct) {
   if (pct < 1) return "<1%";
   return pct > 99 ? ">99%" : `${Math.round(pct)}%`;
@@ -109,9 +115,10 @@ function drawNumber(display) {
   return svg(shapes, `0 0 ${width} 112`, spoken);
 }
 
-function reasonItem({ id, delta, text }) {
-  return make("li", "", svg(icon(id), "0 0 50 50"),
-    make("div", "", make("p", "", `${REASONS[id]}: ${movement(delta)}`), make("p", "small", text)));
+function reasonItem(reason, settled) {
+  const heading = [REASONS[reason.id].label, effect(reason, settled)].filter(Boolean).join(": ");
+  return make("li", "", svg(icon(reason.id), "0 0 50 50"),
+    make("div", "", make("p", "", heading), make("p", "small", reason.text)));
 }
 
 function linkItem({ title: words, url, source }) {
@@ -124,17 +131,17 @@ function linkItem({ title: words, url, source }) {
   return make("li", "", story, " ", make("span", "small", `(${source})`));
 }
 
-function dayItem({ date, pct, face: name }, number) {
+function dayItem({ date, pct, display, face: name }, number) {
   const isShownAbove = number && ukDate(number.as_of, { dateStyle: "short" }) ===
     ukDate(noon(date), { dateStyle: "short" });
   return make("li", "", make("span", "", ukDate(noon(date), { day: "numeric", month: "short" })),
-    drawFace(name in FACES ? name : null),
-    make("span", "", isShownAbove ? number.display : percent(pct)));
+    drawFace(Object.hasOwn(FACES, name) ? name : null),
+    make("span", "", isShownAbove ? number.display : display ?? percent(pct)));
 }
 
 export function render(latest, history, { now, sample = false }) {
   const { number } = latest;
-  const mood = latest.mood?.face in FACES ? latest.mood : null;
+  const mood = Object.hasOwn(FACES, latest.mood?.face) ? latest.mood : null;
 
   $("number").replaceChildren(...(number ? [drawNumber(number.display)] : []));
   $("verdict").textContent = number ? number.verdict : "No number yet.";
@@ -142,9 +149,12 @@ export function render(latest, history, { now, sample = false }) {
   $("face").replaceChildren(drawFace(mood ? mood.face : null, 3));
   $("mood").textContent = `Mood: ${mood ? FACES[mood.face].label : "no idea"}`;
   $("gap").textContent = gapLine(number, mood);
+  $("gap").hidden = !number && !mood;
   $("hero").hidden = false;
 
-  $("reasons").replaceChildren(...(number?.reasons ?? []).map(reasonItem));
+  $("reasons").replaceChildren(...(number?.reasons ?? [])
+    .filter(({ id }) => Object.hasOwn(REASONS, id))
+    .map((reason) => reasonItem(reason, number.settled)));
   $("why-number").hidden = !number;
   $("mood-reason").textContent = mood?.reason ?? "";
   $("links").replaceChildren(...(mood?.links ?? []).map(linkItem));

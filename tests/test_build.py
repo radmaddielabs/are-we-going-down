@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from itertools import permutations
 from pathlib import Path
@@ -16,14 +17,16 @@ LATER = NOW + timedelta(days=1)
 CLUBS = ["Everton", "A", "B", "C", "D", "E"]
 
 
-def season(played=18, everton_goals=1):
+def season(played=18, everton_goals=1, odds=1.3):
     """Six clubs, 30 games. Everton score `everton_goals` in each game they have played."""
     games = []
     for i, (h, a) in enumerate(permutations(CLUBS, 2)):
         score = (None, None)
         if i < played:
             score = (everton_goals if h == "Everton" else 1, everton_goals if a == "Everton" else 1)
-        games.append(Match(h, a, START + timedelta(days=i * 5), *score))
+        # Odds favour the clubs later in the list, so that they are not all rated the same
+        ho, ao = (odds and odds + CLUBS.index(club) / 10 for club in (h, a))
+        games.append(Match(h, a, START + timedelta(days=i * 5), *score, ho=ho, ao=ao))
     return games
 
 
@@ -54,8 +57,10 @@ def test_saves_both_sections(tmp_path):
     assert doc["number"]["as_of"] == doc["mood"]["as_of"] == "2026-12-27T12:00:00+00:00"
     assert doc["number"]["final"] is False
     assert len(doc["number"]["reasons"]) == 4
+    assert all(set(r) == {"id", "delta", "without", "text"} for r in doc["number"]["reasons"])
     assert set(doc["mood"]) == {"as_of", "gloom", "face", "reason", "links"}
     assert saved(out, "history") == [{"date": "2026-12-27", "pct": doc["number"]["pct"],
+                                      "display": doc["number"]["display"],
                                       "gloom": 82, "face": "miserable"}]
     assert sorted(p.name for p in out.iterdir()) == ["history.json", "latest.json"]
 
@@ -76,6 +81,13 @@ def test_football_failure_keeps_old_number_and_date(tmp_path, capsys):
     assert "feed is down" in capsys.readouterr().err
 
 
+def test_missing_odds_keep_old_number_and_date(tmp_path, capsys):
+    old = build.update(tmp_path, fetch, None, NOW)
+    new = build.update(tmp_path, lambda: (season(odds=None), []), None, LATER)
+    assert new == old == saved(tmp_path)
+    assert "no odds for 18 finished games" in capsys.readouterr().err
+
+
 def test_news_failure_keeps_old_mood_and_date(tmp_path):
     old = build.update(tmp_path, fetch, gloomy(), NOW)
     for broken in (fail, lambda: None):
@@ -87,8 +99,8 @@ def test_news_failure_keeps_old_mood_and_date(tmp_path):
 def test_none_skips_a_part(tmp_path):
     first = build.update(tmp_path, fetch, None, NOW)
     assert first["mood"] is None
-    assert saved(tmp_path, "history")[0] | {"pct": 0} == {
-        "date": "2026-12-27", "pct": 0, "gloom": None, "face": None}
+    assert saved(tmp_path, "history")[0] | {"pct": 0, "display": ""} == {
+        "date": "2026-12-27", "pct": 0, "display": "", "gloom": None, "face": None}
     second = build.update(tmp_path, None, gloomy(), NOW)
     assert second["number"] == first["number"]
     assert saved(tmp_path, "history")[0]["gloom"] == 82
@@ -115,6 +127,15 @@ def test_same_day_rerun_replaces_history(tmp_path):
     build.update(tmp_path, fetch, gloomy(10), NOW + timedelta(hours=11))
     assert [(d["date"], d["gloom"]) for d in saved(tmp_path, "history")] == [
         ("2026-12-26", 82), ("2026-12-27", 10)]
+
+
+def test_history_keeps_older_days_without_a_display(tmp_path):
+    old = {"date": "2026-12-26", "pct": 8.5, "gloom": None, "face": None}
+    (tmp_path / "history.json").write_text(json.dumps([old]))
+    number = build.update(tmp_path, fetch, None, NOW)["number"]
+    days = saved(tmp_path, "history")
+    assert days[0] == old
+    assert days[1]["display"] == number["display"]
 
 
 def test_history_uses_the_uk_date(tmp_path):
@@ -186,6 +207,21 @@ def test_display_under_one_and_over_ninety_nine(pct, text):
     assert build.display(pct, None) == text
 
 
+@pytest.mark.parametrize("pct, delta, text", [
+    (8.53, -0.4, "9%"), (8.53, -12.6, "21%"), (8.53, 6.0, "3%"), (5, 5, "<1%"),
+    (5, 5.1, "<1%"), (99.5, -0.6, ">99%"), (50, -50, ">99%"),
+])
+def test_without_is_the_number_minus_its_delta(pct, delta, text):
+    assert build.without(pct, delta) == text
+
+
+def test_each_reason_says_the_number_without_it(tmp_path):
+    number = build.update(tmp_path, fetch, None, NOW)["number"]
+    assert any(abs(r["delta"]) >= 0.5 for r in number["reasons"])
+    for r in number["reasons"]:
+        assert r["without"] == build.without(number["pct"], r["delta"])
+
+
 def test_settled_shows_zero_or_hundred():
     assert build.display(0, "safe") == "0%"
     assert build.display(100, "down") == "100%"
@@ -248,6 +284,12 @@ def test_workflow_checks_every_feed_and_guards_the_key():
         assert url in text
     assert "pull_request" not in text
     assert text.count("secrets.") == 1
+
+
+def test_workflow_runs_before_midnight_in_british_summer_time():
+    text = (Path(__file__).parents[1] / ".github/workflows/update.yml").read_text()
+    crons = re.findall(r'cron: "(\d+) (\d+) \* \* \*"', text)
+    assert crons == [("30", "6"), ("15", "22")]
 
 
 def test_workflow_starts_from_the_branch_tip():

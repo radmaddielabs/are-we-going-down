@@ -1,12 +1,12 @@
 import json
 import math
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 
 from doom import data
-from doom.data import Match, implied_goals, merge, parse_fd_csv, parse_fpl
+from doom.data import Match, implied_goals, merge, parse_fd_csv, parse_fpl, require_odds
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 12, 27)
@@ -142,6 +142,16 @@ def test_just_passed_date_stays_in_the_past(today, news, until):
     assert found["Grealish"].until == until
 
 
+@pytest.mark.parametrize("news", ["Expected back 31 Jun", "Suspended until 40 Jan",
+                                  "Expected back 12 Foo"])
+def test_impossible_return_date_is_unknown(news):
+    boot = bootstrap()
+    boot["elements"][2]["news"] = news
+    found = absences(boot)
+    assert found["Grealish"].until is None
+    assert found["Gomes"].until == date(2027, 1, 2)  # everyone else is still read
+
+
 NOT_CSV = "<!DOCTYPE html>\n<html><body>Service unavailable</body></html>\n"
 
 
@@ -157,6 +167,73 @@ def test_bad_season_download_raises_and_is_not_cached(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         data.load_season("2425")
     assert list(tmp_path.iterdir()) == []
+
+
+def fetch_current(monkeypatch, now=datetime(2026, 12, 27, 12, tzinfo=timezone.utc), csv=None):
+    """The real thing with the feeds and the clock replaced. Returns (its answer, the URLs)."""
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now.astimezone(tz)
+
+    urls = []
+
+    def fetch_text(url):
+        urls.append(url)
+        if "football-data" in url:
+            return csv or (FIXTURES / "e0.csv").read_text()
+        return (FIXTURES / ("fixtures.json" if "fixtures" in url else "bootstrap.json")).read_text()
+
+    monkeypatch.setattr(data, "datetime", Clock)
+    monkeypatch.setattr(data, "fetch_text", fetch_text)
+    return data.fetch_current(), urls
+
+
+def test_fetch_current_joins_both_sources(monkeypatch):
+    (found, missing), urls = fetch_current(monkeypatch)
+    assert urls == ["https://fantasy.premierleague.com/api/bootstrap-static/",
+                    "https://fantasy.premierleague.com/api/fixtures/",
+                    "https://www.football-data.co.uk/mmz4281/2627/E0.csv"]
+    assert len(found) == len(fixtures())
+    everton = next(m for m in found if (m.home, m.away) == ("Everton", "Crystal Palace"))
+    assert (everton.hg, everton.hc) == (2, 1.12) and everton.ho
+    assert {a.player: a.until for a in missing}["Grealish"] == date(2027, 1, 1)
+
+
+@pytest.mark.parametrize("now, code", [
+    (datetime(2027, 6, 30, 12, tzinfo=timezone.utc), "2627"),
+    (datetime(2027, 6, 30, 23, 30, tzinfo=timezone.utc), "2728"),  # already July in the UK
+])
+def test_fetch_current_changes_season_in_july(monkeypatch, now, code):
+    assert f"/{code}/" in fetch_current(monkeypatch, now)[1][-1]
+
+
+VILLA = datetime(2026, 12, 26, 12, 30, tzinfo=timezone.utc)  # played, not in the CSV
+
+
+@pytest.mark.parametrize("wait", [timedelta(days=1), timedelta(days=4), timedelta(days=10)])
+def test_odds_may_lag_a_few_days(monkeypatch, wait):
+    (found, _), _ = fetch_current(monkeypatch)
+    require_odds(found, VILLA + wait)
+
+
+def test_stale_csv_raises(monkeypatch):
+    (found, _), _ = fetch_current(monkeypatch)
+    with pytest.raises(ValueError, match="no odds for 1 .*Aston Villa v Leeds"):
+        require_odds(found, VILLA + timedelta(days=10, minutes=1))
+
+
+def test_missing_odds_columns_raise(monkeypatch):
+    csv = (FIXTURES / "e0.csv").read_text().replace("Avg", "Mean")
+    (found, _), _ = fetch_current(monkeypatch, csv=csv)
+    with pytest.raises(ValueError, match="no odds for 4 .*Everton v Crystal Palace"):
+        require_odds(found, datetime(2026, 12, 27, tzinfo=timezone.utc))
+
+
+def test_unplayed_games_need_no_odds():
+    old = datetime(2026, 8, 1, tzinfo=timezone.utc)
+    require_odds([Match("Everton", "Leeds", old, None, None),
+                  Match("Everton", "Arsenal", None, None, None)], VILLA)
 
 
 def poisson_odds(lh, la, margin=1.06):

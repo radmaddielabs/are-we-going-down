@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { FACES, digits, face, title } from "../site/doodle.js";
 import {
-  gapLine, movement, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
+  effect, gapLine, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
   wantsSample, webAddress,
 } from "../site/app.js";
 
@@ -14,8 +14,8 @@ const NUMBER = {
   as_of: "2026-12-27T16:00:00+00:00", pct: 8.53, display: "9%", verdict: "Probably not.",
   position: 14, points: 18, gap: 5, settled: null, final: false,
   reasons: [
-    { id: "form", delta: -0.4, text: "Seven league games without a win." },
-    { id: "rivals", delta: -12.6, text: "The weakest near us: Hull." },
+    { id: "form", delta: -0.4, without: "9%", text: "Seven league games without a win." },
+    { id: "rivals", delta: -12.6, without: "21%", text: "The weakest near us: Hull." },
   ],
 };
 const MOOD = {
@@ -70,7 +70,7 @@ test("the page shows the number, the mood and why", () => {
   assert.equal(ids.place.textContent, "14th, five points above the drop");
   assert.equal(ids.mood.textContent, "Mood: Miserable");
   assert.equal(ids.gap.textContent, "9% doomed. Feels like 84%.");
-  assert.match(ids.reasons.textContent, /Form: barely matters.*Rivals: 13% less doomed/);
+  assert.match(ids.reasons.textContent, /Form: barely matters.*Rivals: 21% if our rivals were average/);
   assert.equal(ids["mood-reason"].textContent, "Boos at full time.");
   assert.deepEqual(ids.links.all("a")[0].attributes,
     { href: "https://example.com/a", rel: "noopener noreferrer" });
@@ -81,7 +81,7 @@ test("the page shows the number, the mood and why", () => {
 });
 
 test("faceless mood hides feels-like", () => {
-  for (const mood of [null, undefined, { ...MOOD, face: "smug" }]) {
+  for (const mood of [null, undefined, { ...MOOD, face: "smug" }, { ...MOOD, face: "toString" }]) {
     const ids = show({ number: NUMBER, mood });
     assert.equal(ids.gap.textContent, "9% doomed.");
     assert.equal(ids.face.all("svg")[0].attributes["aria-label"], "Face with a question mark");
@@ -141,6 +141,7 @@ test("every display string draws", () => {
     assert.ok(starts.size >= text.length && width > 60 * text.length, text);
     assert.ok(!shapes.some(([, { d }]) => d.includes("NaN")), text);
   }
+  for (const c of new Set(all.join(""))) assert.ok(digits(c).shapes.length > 0, c);
   assert.throws(() => digits("x%"));
 });
 
@@ -174,12 +175,33 @@ test("place line", () => {
   assert.equal(placeLine({ position: 14, gap: 30, settled: "safe" }), "");
 });
 
-test("movement", () => {
-  assert.equal(movement(-12.6), "13% less doomed");
-  assert.equal(movement(2.2), "2% more doomed");
-  assert.equal(movement(0.5), "1% more doomed");
-  assert.equal(movement(-0.4), "barely matters");
-  assert.equal(movement(0), "barely matters");
+test("a reason says what the number would be without it", () => {
+  const said = (id, without, delta = -3) => effect({ id, delta, without }, null);
+  assert.equal(said("form", "9%"), "9% if every game counted the same");
+  assert.equal(said("fixtures", "<1%"), "<1% against average opponents");
+  assert.equal(said("injuries", "10%"), "10% with everyone fit");
+  assert.equal(said("rivals", "21%"), "21% if our rivals were average");
+  assert.equal(said("form", "9%", 0.5), "9% if every game counted the same");
+  assert.equal(said("form", "9%", -0.5), "9% if every game counted the same");
+  for (const small of [-0.4, 0, 0.4]) assert.equal(said("form", "9%", small), "barely matters");
+  assert.equal(said("form", undefined), "barely matters"); // data saved before this was added
+});
+
+test("a settled season keeps the reasons but not the comparisons", () => {
+  const { reasons } = show({ number: { ...NUMBER, settled: "safe", display: "0%" }, mood: MOOD });
+  assert.deepEqual(reasons.children.map((li) => li.textContent),
+    ["FormSeven league games without a win.", "RivalsThe weakest near us: Hull."]);
+});
+
+test("unknown reasons are skipped", () => {
+  const extra = ["weather", "toString", undefined].map((id) => ({ id, delta: 1, text: "?" }));
+  const { reasons } = show({ number: { ...NUMBER, reasons: [...extra, ...NUMBER.reasons] } });
+  assert.equal(reasons.children.length, 2);
+});
+
+test("the highlight goes when it has nothing to say", () => {
+  assert.equal(show({ number: null, mood: null }).gap.hidden, true);
+  assert.equal(show({ number: NUMBER, mood: null }).gap.hidden, false);
 });
 
 test("gap line", () => {
@@ -209,6 +231,14 @@ test("history shows from two days, and at most fourteen", () => {
   const shown = show({ number: NUMBER, mood: MOOD }, many).days.children;
   assert.equal(shown.length, 14);
   assert.match(shown[0].textContent, /^16 Dec/);
+});
+
+test("past days show the saved words, or are rounded if there are none", () => {
+  const past = { ...DAYS[1], date: "2026-12-20", face: "constructor" };
+  const { days } = show({ number: NUMBER, mood: MOOD },
+    [past, { ...past, pct: 0, display: "0%" }, { ...past, pct: 100, display: "100%" }]);
+  assert.deepEqual(days.children.map((li) => li.textContent),
+    ["20 Dec9%", "20 Dec0%", "20 Dec100%"]);
 });
 
 test("malformed history counts as none", () => {
@@ -242,6 +272,11 @@ test("the page has its fixed words and no inline code", () => {
   assert.ok(page.includes("(we = Everton)"));
   assert.ok(page.includes(
     "Made by a fan, just for fun. Not connected to Everton Football Club."));
-  assert.match(page, /Content-Security-Policy/);
+  assert.equal(page.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1],
+    "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; " +
+    "img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'");
+  assert.equal(page.match(/content="[^"]*worked out from results and match odds,/g).length, 2);
+  assert.ok(page.includes("Mostly bookmakers' match odds, plus xG and the table, " +
+    "played out 20,000 times."));
   assert.doesNotMatch(page, / style=|<style| on\w+=|<script>|(src|href)="(https?:)?\//);
 });

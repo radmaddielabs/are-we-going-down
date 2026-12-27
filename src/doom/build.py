@@ -34,6 +34,11 @@ def display(pct: float, settled: str | None) -> str:
     return f"{round(pct)}%"
 
 
+def without(pct: float, delta: float) -> str:
+    """What the number would be without a reason that adds `delta` to it."""
+    return display(min(max(pct - delta, 0), 100), None)
+
+
 def verdict(pct: float, settled: str | None) -> str:
     if settled:
         return "Safe!" if settled == "safe" else "Down."
@@ -47,6 +52,7 @@ def _season(matches) -> str:
 
 
 def _number(matches, absences, now: datetime) -> dict:
+    data.require_odds(matches, now)
     s = load_settings(ROOT / "config/settings.json")
     deductions = json.loads((ROOT / "config/deductions.json").read_text(encoding="utf-8"))
     base = simulate(matches, fit(matches, s, now), s, absences, deductions, as_of=now)
@@ -56,12 +62,13 @@ def _number(matches, absences, now: datetime) -> dict:
     if final:  # clubs level on points are now separated by the table itself
         down = base.position > clubs - RELEGATED
         base = replace(base, pct=100.0 * down, settled="down" if down else "safe")
+    pct = round(base.pct, 3)
     return {
-        "as_of": _stamp(now), "pct": round(base.pct, 3),
+        "as_of": _stamp(now), "pct": pct,
         "display": display(base.pct, base.settled), "verdict": verdict(base.pct, base.settled),
         "position": base.position, "points": base.points, "gap": base.gap,
         "settled": base.settled, "final": final,
-        "reasons": why,
+        "reasons": [reason | {"without": without(pct, reason["delta"])} for reason in why],
     }
 
 
@@ -116,7 +123,7 @@ def _add_to_history(path: Path, latest: dict, today: str) -> None:
     if not number:
         return
     days = [d for d in _read(path, _is_history, []) if d["date"] != today]
-    days.append({"date": today, "pct": number["pct"],
+    days.append({"date": today, "pct": number["pct"], "display": number["display"],
                  "gloom": feeling and feeling["gloom"], "face": feeling and feeling["face"]})
     _write(path, sorted(days, key=lambda d: d["date"]))
 

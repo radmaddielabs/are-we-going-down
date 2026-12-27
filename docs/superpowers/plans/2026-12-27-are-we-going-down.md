@@ -1,5 +1,8 @@
 # Are We Going Down? Implementation Plan
 
+> **Kept as history.** Later decisions replaced parts of this plan: how games without odds are
+> treated, and how the reasons show their effect. The code and README are what is true now.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A doodle-style static page showing Everton's relegation chance, the mood, and why, refreshed by a scheduled script.
