@@ -346,3 +346,13 @@ def test_drop_uses_short_names_and_real_decisions():
     rows = build._drop([], standings, odds, False)
     assert [r["club"] for r in rows] == ["D", "C", "Hull", "B", "A", "Everton"]
     assert [r["display"] for r in rows] == ["100%"] * 3 + ["0%"] * 3
+
+
+def test_a_deciding_game_says_so(tmp_path):
+    # Every other game was a draw, so one win sends us top and one defeat sends us down
+    games = season(played=30)
+    last = max((m for m in games if "Everton" in (m.home, m.away)), key=lambda m: m.kickoff)
+    games = [data.replace(m, hg=None, ag=None, kickoff=LATER) if m is last else m for m in games]
+    found = build.update(tmp_path, lambda: (games, []), None, NOW)["number"]["next"]
+    assert (found["win"], found["lose"]) == ("0%", "100%")
+    assert found["draw"] not in ("0%", "100%")

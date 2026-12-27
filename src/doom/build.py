@@ -90,7 +90,8 @@ def _next(matches, ratings, s, absences, deductions, now: datetime) -> dict | No
         score = (ours, theirs) if home else (theirs, ours)
         odds = relegation_odds(matches, ratings, s, absences, deductions, SEASONS, SEED, now,
                                what_if={game: score})
-        return display(100 * odds[CLUB], None)
+        played = [replace(m, hg=score[0], ag=score[1]) if m == game else m for m in matches]
+        return display(100 * odds[CLUB], settled_for(played, table(played, deductions), CLUB))
 
     opponent = game.away if home else game.home
     return {"club": SHORT_NAMES.get(opponent, opponent), "home": home,
