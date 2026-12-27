@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!-- Draws site/share.png, the picture chat apps show with a link. To redo it, see the README. -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Share card</title>
+<style>
+@font-face{font-family:"Caveat";src:url("../site/fonts/Caveat.ttf");font-weight:400 700}
+*{box-sizing:border-box}
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:#003399;color:#fff;font:700 48px/1.2 "Caveat"}
+#card{display:grid;grid-template-columns:1fr 450px;gap:20px;align-items:center;height:100%;padding:0 60px 0 70px}
+#words{transform:rotate(-2deg)}
+#title{display:flex;flex-wrap:wrap;gap:14px 34px}
+#title svg{height:114px;display:block}
+#under svg{width:560px;display:block;margin:10px 0 22px}
+p{margin:0}
+.tag{font-size:42px;color:#ffe45c;margin-top:12px}
+#paper{background:#fbf8ef;transform:rotate(2.5deg);box-shadow:6px 9px 0 #00226b;padding:34px 26px}
+#paper svg{display:block;width:100%}
+</style>
+<div id="card">
+<div id="words"><div id="title"></div><div id="under"></div><p>(we = Everton)</p><p class="tag">Today's odds, and today's mood.</p></div>
+<div id="paper"></div>
+</div>
+<script type="module">
+import { face, svg, title, underline } from "../site/doodle.js";
+document.getElementById("title").append(...title("ARE WE GOING DOWN?")
+  .map(({ shapes, width }) => svg(shapes, `0 0 ${width} 120`)));
+document.getElementById("under").append(svg(underline(), "0 0 520 22"));
+document.getElementById("paper").append(svg(face("worried"), "0 2 200 188"));
+</script>
+</html>

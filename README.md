@@ -33,6 +33,10 @@ python3 -m http.server -d site
 To try it with a made-up mood, serve the whole repo with `python3 -m http.server -b 127.0.0.1`
 instead and open http://localhost:8000/site/?sample=1. This only works on your own computer.
 
+The number update also works out our chance of going down after each result of the next game (the same
+simulated seasons, with that one game set to 1-0, 1-1 or 0-1) and the odds for the other clubs near the
+bottom.
+
 How well the number did on past seasons: [docs/backtest.md](docs/backtest.md).
 
 ## Publish it for the first time
@@ -46,6 +50,20 @@ How well the number did on past seasons: [docs/backtest.md](docs/backtest.md).
 
 After that it looks after itself. Edits to the page go live at the next run, not when you push them,
 so run the workflow by hand if you can't wait.
+
+## The share picture
+
+`site/share.png` is what chat apps show with a link. It has no number on it because they keep old
+copies. To redraw it, change `docs/share-card.html`, serve the whole repo as above, and run this with
+Chrome (or any browser that can save a 1200 by 630 screenshot):
+
+```sh
+chrome --headless=new --window-size=1200,630 --hide-scrollbars \
+  --screenshot=site/share.png http://localhost:8000/docs/share-card.html
+```
+
+The page's address is written out in `site/index.html`, for that picture. Change it there if the site
+ever moves.
 
 ## Points deductions
 

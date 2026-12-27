@@ -53,7 +53,7 @@ def test_saves_both_sections(tmp_path):
     assert list(doc) == ["season", "number", "mood"]
     assert doc["season"] == "2026-27"
     assert set(doc["number"]) == {"as_of", "pct", "display", "verdict", "position", "points",
-                                  "gap", "settled", "final", "reasons"}
+                                  "gap", "settled", "final", "reasons", "next", "drop"}
     assert doc["number"]["as_of"] == doc["mood"]["as_of"] == "2026-12-27T12:00:00+00:00"
     assert doc["number"]["final"] is False
     assert len(doc["number"]["reasons"]) == 4
@@ -296,3 +296,53 @@ def test_workflow_starts_from_the_branch_tip():
     # The default is the triggering commit, which a queued run finds out of date
     text = (Path(__file__).parents[1] / ".github/workflows/update.yml").read_text()
     assert "ref: ${{ github.ref_name }}" in text
+
+
+def percent(shown):
+    return float(shown.strip("<>%"))
+
+
+def test_next_game_shows_what_each_result_would_do(tmp_path):
+    # Move the unplayed games on, so that some of ours are still to come
+    games = [m if m.hg is not None else data.replace(m, kickoff=m.kickoff + timedelta(days=60))
+             for m in season()]
+    coming = min((m for m in games if m.hg is None and "Everton" in (m.home, m.away)
+                  and m.kickoff > NOW), key=lambda m: m.kickoff)
+    found = build.update(tmp_path, lambda: (games, []), None, NOW)["number"]["next"]
+    home = coming.home == "Everton"
+    assert found["club"] == (coming.away if home else coming.home)
+    assert found["home"] is home
+    assert found["kickoff"] == coming.kickoff.isoformat()
+    assert percent(found["win"]) <= percent(found["draw"]) <= percent(found["lose"])
+    assert percent(found["win"]) < percent(found["lose"])
+
+
+def test_no_next_game_without_a_date(tmp_path):
+    games = [m if m.hg is not None else data.replace(m, kickoff=None) for m in season()]
+    assert build.update(tmp_path, lambda: (games, []), None, NOW)["number"]["next"] is None
+
+
+def test_drop_lists_the_most_doomed_and_us(tmp_path):
+    number = build.update(tmp_path, fetch, None, NOW)["number"]
+    rows = number["drop"]
+    assert len(rows) == 6 and sum(row["us"] for row in rows) == 1
+    us = next(row for row in rows if row["us"])
+    assert (us["club"], us["display"], us["points"]) == ("Everton", number["display"], number["points"])
+    shown = [percent(row["display"]) for row in rows]
+    assert shown == sorted(shown, reverse=True)
+
+
+def test_drop_after_the_last_game_is_the_table(tmp_path):
+    number = build.update(tmp_path, lambda: (season(played=30), []), None, NOW)["number"]
+    assert number["final"] is True and number["next"] is None
+    assert [row["display"] for row in number["drop"]] == ["100%"] * 3 + ["0%"] * 3
+    assert next(r for r in number["drop"] if r["us"])["display"] == number["display"]
+
+
+def test_drop_uses_short_names_and_real_decisions():
+    standings = [("Everton", 40, 0, 0), ("A", 39, 0, 0), ("B", 38, 0, 0),
+                 ("Hull City", 5, 0, 0), ("C", 4, 0, 0), ("D", 3, 0, 0)]
+    odds = {"Everton": 0.0, "A": 0.0, "B": 0.0, "Hull City": 1.0, "C": 1.0, "D": 1.0}
+    rows = build._drop([], standings, odds, False)
+    assert [r["club"] for r in rows] == ["D", "C", "Hull", "B", "A", "Everton"]
+    assert [r["display"] for r in rows] == ["100%"] * 3 + ["0%"] * 3

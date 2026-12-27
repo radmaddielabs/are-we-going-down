@@ -3,6 +3,8 @@ import { FACES, digits, edges, face, icon, svg, title, underline } from "./doodl
 const STALE_HOURS = 36;
 const HISTORY_DAYS = 14;
 const FIRST_IN_DROP = 18;
+const GAME_HOURS = 3; // how long after kickoff a game still counts as next
+const RESULTS = { win: "Win", draw: "Draw", lose: "Lose" };
 const REASONS = { // `without` finishes "9% ...", the number if this reason were taken away
   form: { label: "Form", without: "if every game counted the same" },
   fixtures: { label: "Fixtures", without: "against average opponents" },
@@ -35,6 +37,20 @@ export function effect({ id, delta, without }, settled) {
   if (settled) return "";
   if (!without || Math.abs(delta) < 0.5) return "barely matters";
   return `${without} ${REASONS[id].without}`;
+}
+
+export function gameLine({ club, home, kickoff }) {
+  const day = ukDate(kickoff, { weekday: "long", day: "numeric", month: "long" });
+  return `${club} ${home ? "at home" : "away"}, ${day}`;
+}
+
+/** Until the game is over, when these odds are out of date. */
+export function isComing(next, now) {
+  return Boolean(next) && now - new Date(next.kickoff) < GAME_HOURS * 3600e3;
+}
+
+export function othersTitle({ pct }) {
+  return `Who's going down ${pct > 50 ? "with us" : "instead"}?`;
 }
 
 export function gapLine(number, mood) {
@@ -131,6 +147,24 @@ function linkItem({ title: words, url, source }) {
   return make("li", "", story, " ", make("span", "small", `(${source})`));
 }
 
+function resultItem(result, odds) {
+  return make("li", "", make("span", "", RESULTS[result]), make("span", "odds", odds));
+}
+
+function heading(words, scope) {
+  const cell = make("th", "", words);
+  cell.setAttribute("scope", scope);
+  return cell;
+}
+
+const dropRow = ({ club, points, display, us }) =>
+  make("tr", us ? "us" : "", heading(club, "row"), make("td", "", points), make("td", "", display));
+
+function dropTable(rows) {
+  const top = ["Club", "Points", "Going down"].map((words) => heading(words, "col"));
+  return [make("thead", "", make("tr", "", ...top)), make("tbody", "", ...rows.map(dropRow))];
+}
+
 function dayItem({ date, pct, display, face: name }, number) {
   const isShownAbove = number && ukDate(number.as_of, { dateStyle: "short" }) ===
     ukDate(noon(date), { dateStyle: "short" });
@@ -152,6 +186,16 @@ export function render(latest, history, { now, sample = false }) {
   $("gap").hidden = !number && !mood;
   $("hero").hidden = false;
 
+  const next = isComing(number?.next, now) ? number.next : null;
+  $("next-game").textContent = next ? gameLine(next) : "";
+  $("results").replaceChildren(
+    ...(next ? Object.keys(RESULTS).map((result) => resultItem(result, next[result])) : []));
+  $("next").hidden = !next;
+  const rows = number?.drop ?? [];
+  $("others-title").textContent = number ? othersTitle(number) : "";
+  $("drop").replaceChildren(...(rows.length ? dropTable(rows) : []));
+  $("others").hidden = !rows.length;
+
   $("reasons").replaceChildren(...(number?.reasons ?? [])
     .filter(({ id }) => Object.hasOwn(REASONS, id))
     .map((reason) => reasonItem(reason, number.settled)));
@@ -169,7 +213,7 @@ export function render(latest, history, { now, sample = false }) {
 }
 
 export function showFailure() {
-  for (const id of ["hero", "why-number", "why-face", "history"]) $(id).hidden = true;
+  for (const id of ["hero", "next", "why-number", "why-face", "others", "history"]) $(id).hidden = true;
   $("notes").replaceChildren(
     make("p", "", "Sorry, we couldn't load today's number. Please try again later."));
 }

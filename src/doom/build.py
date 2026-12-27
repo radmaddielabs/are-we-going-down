@@ -15,11 +15,13 @@ from pathlib import Path
 from doom import data, mood
 from doom.data import UK
 from doom.model import fit, load_settings
-from doom.reasons import reasons
-from doom.simulate import RELEGATED, simulate, table
+from doom.reasons import CLUB, SHORT_NAMES, coming_up, reasons
+from doom.simulate import RELEGATED, relegation_odds, settled_for, simulate, table
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "site/data"
+SEASONS, SEED = 20000, 1  # as in simulate()
+OTHERS_SHOWN = 5
 VERDICTS = [(5, "Nah."), (20, "Probably not."), (40, "Getting twitchy."), (60, "Coin flip."),
             (80, "Looking grim.")]
 
@@ -55,9 +57,11 @@ def _number(matches, absences, now: datetime) -> dict:
     data.require_odds(matches, now)
     s = load_settings(ROOT / "config/settings.json")
     deductions = json.loads((ROOT / "config/deductions.json").read_text(encoding="utf-8"))
-    base = simulate(matches, fit(matches, s, now), s, absences, deductions, as_of=now)
+    ratings = fit(matches, s, now)
+    base = simulate(matches, ratings, s, absences, deductions, n=SEASONS, seed=SEED, as_of=now)
     why = reasons(matches, s, absences, deductions, base, now)
-    clubs = len(table(matches, deductions))
+    standings = table(matches, deductions)
+    clubs = len(standings)
     final = len(matches) == clubs * (clubs - 1) and all(m.hg is not None for m in matches)
     if final:  # clubs level on points are now separated by the table itself
         down = base.position > clubs - RELEGATED
@@ -69,7 +73,46 @@ def _number(matches, absences, now: datetime) -> dict:
         "position": base.position, "points": base.points, "gap": base.gap,
         "settled": base.settled, "final": final,
         "reasons": [reason | {"without": without(pct, reason["delta"])} for reason in why],
+        "next": None if base.settled else _next(matches, ratings, s, absences, deductions, now),
+        "drop": _drop(matches, standings, base.odds, final),
     }
+
+
+def _next(matches, ratings, s, absences, deductions, now: datetime) -> dict | None:
+    """Our next game, and our chance of going down after each result (by one goal, or 1-1)."""
+    games = coming_up(matches, now)
+    if not games:
+        return None
+    game = games[0]
+    home = game.home == CLUB
+
+    def after(ours: int, theirs: int) -> str:
+        score = (ours, theirs) if home else (theirs, ours)
+        odds = relegation_odds(matches, ratings, s, absences, deductions, SEASONS, SEED, now,
+                               what_if={game: score})
+        return display(100 * odds[CLUB], None)
+
+    opponent = game.away if home else game.home
+    return {"club": SHORT_NAMES.get(opponent, opponent), "home": home,
+            "kickoff": _stamp(game.kickoff),
+            "win": after(1, 0), "draw": after(1, 1), "lose": after(0, 1)}
+
+
+def _drop(matches, standings, odds: dict[str, float], final: bool) -> list[dict]:
+    """The other clubs most likely to go down, and us, most doomed first."""
+    rows = []
+    for position, (club, points, *_) in enumerate(standings, 1):
+        if final:
+            settled = "down" if position > len(standings) - RELEGATED else "safe"
+        else:
+            settled = settled_for(matches, standings, club)
+        chance = {"down": 1.0, "safe": 0.0}.get(settled, odds[club])
+        rows.append((chance, position, {
+            "club": SHORT_NAMES.get(club, club), "points": points,
+            "display": display(100 * chance, settled), "us": club == CLUB}))
+    rows.sort(key=lambda row: (-row[0], -row[1]))
+    others = [row for *_, row in rows if not row["us"]][:OTHERS_SHOWN]
+    return [row for *_, row in rows if row["us"] or row in others]
 
 
 def _stamp(now: datetime) -> str:

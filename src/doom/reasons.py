@@ -88,6 +88,12 @@ def _ours(matches) -> list:
     return [m for m in matches if CLUB in (m.home, m.away)]
 
 
+def coming_up(matches, as_of) -> list:
+    """Our dated games, soonest first. One already under way is undecided, but not "next"."""
+    return sorted((m for m in _ours(matches) if m.hg is None and m.kickoff and m.kickoff > as_of),
+                  key=lambda m: m.kickoff)
+
+
 def form_text(matches, delta: float) -> str:
     played = [m for m in _ours(matches) if m.hg is not None and m.kickoff]
     margins = [(m.hg - m.ag) * (1 if m.home == CLUB else -1)
@@ -118,8 +124,7 @@ def form_text(matches, delta: float) -> str:
 
 def fixtures_text(matches, as_of) -> str:
     left = [m for m in _ours(matches) if m.hg is None]
-    # A game already under way is still to be decided, but it is not "next"
-    dated = sorted((m for m in left if m.kickoff and m.kickoff > as_of), key=lambda m: m.kickoff)
+    dated = coming_up(matches, as_of)
 
     def opponent(m):
         club, where = (m.away, "at home") if m.home == CLUB else (m.home, "away")

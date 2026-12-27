@@ -1,6 +1,6 @@
 """Play out the rest of the season many times and count relegations."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 import numpy as np
@@ -19,6 +19,7 @@ class Outcome:
     points: int
     gap: int  # points above 18th; if in the bottom three, above (so minus) 17th
     settled: str | None  # "safe" | "down"
+    odds: dict[str, float] = field(default_factory=dict)  # every club's, as a fraction
 
 
 def table(matches, deductions: dict[str, int]) -> list[tuple[str, int, int, int]]:
@@ -61,13 +62,15 @@ def _poisson(rate: np.ndarray, u: np.ndarray) -> np.ndarray:
 def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions,
                     n: int, seed: int, as_of: datetime | None = None,
                     neutral_opponents: bool = False, average_rivals: bool = False,
-                    club: str = "Everton") -> dict[str, float]:
+                    club: str = "Everton",
+                    what_if: dict | None = None) -> dict[str, float]:
     """Each club's chance of finishing in the bottom three, as a fraction.
 
     `neutral_opponents` rates `club`'s remaining opponents as average, in those
     games only. `average_rivals` rates every other club now within 10 points as
-    average, only in games without `club`. Neither changes the random draws, so
-    differences between runs with one seed come from the switches.
+    average, only in games without `club`. `what_if` maps unplayed matches to the
+    (home goals, away goals) to give them. None of these changes the random draws,
+    so differences between runs with one seed come from the switches.
 
     `as_of` (default: the latest played kickoff) only decides which absences count.
     """
@@ -102,6 +105,8 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
         u_home, u_away = goal_rng.random((2, n))
         hg = _poisson(home_rate * np.exp(attack[h] + defence[a]), u_home)
         ag = _poisson(away_rate * np.exp(attack[a] + defence[h]), u_away)
+        if what_if and m in what_if:
+            hg[:], ag[:] = what_if[m]
         points[h] += 3 * (hg > ag) + (hg == ag)
         points[a] += 3 * (ag > hg) + (hg == ag)
         difference[h] += hg - ag
@@ -116,7 +121,7 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
     return {name: float(counts[i] / n) for name, i in index.items()}
 
 
-def _settled(matches, standings, club: str) -> str | None:
+def settled_for(matches, standings, club: str) -> str | None:
     """Decided by points alone, ignoring goal difference."""
     left = dict.fromkeys((row[0] for row in standings), 0)
     for m in matches:
@@ -145,4 +150,4 @@ def simulate(matches, ratings: Ratings, s: Settings, absences, deductions,
     in_drop = position > len(standings) - RELEGATED
     line = standings[-RELEGATED - 1 if in_drop else -RELEGATED][1]
     return Outcome(100 * odds[club], position, points, points - line,
-                   _settled(matches, standings, club))
+                   settled_for(matches, standings, club), odds)

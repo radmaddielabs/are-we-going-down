@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { FACES, digits, face, title } from "../site/doodle.js";
 import {
-  effect, gapLine, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
+  effect, gameLine, gapLine, isComing, othersTitle, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
   wantsSample, webAddress,
 } from "../site/app.js";
 
@@ -18,6 +18,14 @@ const NUMBER = {
     { id: "rivals", delta: -12.6, without: "21%", text: "The weakest near us: Hull." },
   ],
 };
+const NEXT = {
+  club: "Man City", home: true, kickoff: "2026-12-29T20:00:00+00:00",
+  win: "6%", draw: "8%", lose: "10%",
+};
+const DROP = [
+  { club: "Hull", points: 9, display: "81%", us: false },
+  { club: "Everton", points: 18, display: "9%", us: true },
+];
 const MOOD = {
   as_of: "2026-12-27T16:02:00+00:00", gloom: 84, face: "miserable", reason: "Boos at full time.",
   links: [{ title: "A story", url: "https://example.com/a", source: "BBC Sport" }],
@@ -279,4 +287,49 @@ test("the page has its fixed words and no inline code", () => {
   assert.ok(page.includes("Mostly bookmakers' match odds, plus xG and the table, " +
     "played out 20,000 times."));
   assert.doesNotMatch(page, / style=|<style| on\w+=|<script>|(src|href)="(https?:)?\//);
+});
+
+test("the next game shows our odds after each result", () => {
+  const ids = show({ number: { ...NUMBER, next: NEXT }, mood: MOOD });
+  assert.equal(ids.next.hidden, false);
+  assert.equal(ids["next-game"].textContent, "Man City at home, Tuesday 29 December");
+  assert.deepEqual(ids.results.all("li").map((li) => li.textContent), ["Win6%", "Draw8%", "Lose10%"]);
+  assert.equal(gameLine({ ...NEXT, home: false }), "Man City away, Tuesday 29 December");
+});
+
+test("the next game goes once it is over, or if there is none", () => {
+  const after = (hours) => new Date(new Date(NEXT.kickoff).getTime() + hours * 3600e3);
+  assert.equal(isComing(NEXT, after(-48)), true);
+  assert.equal(isComing(NEXT, after(2.9)), true);
+  assert.equal(isComing(NEXT, after(3.1)), false);
+  for (const next of [null, undefined]) {
+    const ids = show({ number: { ...NUMBER, next }, mood: MOOD });
+    assert.equal(ids.next.hidden, true);
+    assert.equal(ids.results.textContent, "");
+  }
+});
+
+test("the drop table lists the clubs and marks us", () => {
+  const ids = show({ number: { ...NUMBER, drop: DROP }, mood: MOOD });
+  assert.equal(ids.others.hidden, false);
+  assert.equal(ids["others-title"].textContent, "Who's going down instead?");
+  const rows = ids.drop.all("tr");
+  assert.deepEqual(rows.map((row) => row.textContent),
+    ["ClubPointsGoing down", "Hull981%", "Everton189%"]);
+  assert.deepEqual(rows.map((row) => row.attributes.class), [undefined, undefined, "us"]);
+  assert.equal(othersTitle({ pct: 50.1 }), "Who's going down with us?");
+});
+
+test("data saved before the new sections hides them", () => {
+  for (const number of [NUMBER, null]) {
+    const ids = show({ number, mood: MOOD });
+    assert.equal(ids.next.hidden && ids.others.hidden, true);
+  }
+});
+
+test("the share picture exists and is the size it says", () => {
+  const png = readFileSync(new URL("../site/share.png", import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+  assert.ok(png.length < 300e3, "some chat apps ignore bigger pictures");
+  assert.match(page, /og:image" content="https:\/\/arewegoingdown\.co\.uk\/share\.png"/);
 });

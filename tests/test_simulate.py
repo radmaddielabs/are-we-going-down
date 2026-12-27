@@ -206,3 +206,19 @@ def test_full_run_under_five_seconds():
     started = time.perf_counter()
     simulate(season(180), spread(), S, (), {})
     assert time.perf_counter() - started < 5
+
+
+def test_what_if_fixes_one_game_and_nothing_else():
+    ms, r = season(190), spread()
+    game = next(m for m in ms if m.hg is None and m.home == "Everton")
+    win, draw, lose = (odds(ms, r, what_if={game: score}) for score in ((1, 0), (1, 1), (0, 1)))
+    assert win["Everton"] < draw["Everton"] < lose["Everton"]
+    assert win["Everton"] <= odds(ms, r)["Everton"] <= lose["Everton"]
+    assert odds(ms, r, what_if={}) == odds(ms, r)
+    # A rival that loses to us is worse off than one that beats us
+    assert win[game.away] >= lose[game.away]
+
+
+def test_outcome_carries_every_clubs_odds():
+    ms, r = season(190), spread()
+    assert simulate(ms, r, S, (), {}, n=2000, seed=5).odds == odds(ms, r, n=2000, seed=5)
