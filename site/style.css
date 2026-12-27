@@ -1,9 +1,11 @@
+/* Reenie Beanie, SIL Open Font License: see fonts/OFL.txt. It is drawn small, so scale it up. */
+@font-face{font-family:"Reenie Beanie";src:url("fonts/ReenieBeanie.ttf") format("truetype");size-adjust:135%;font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{--ink:#1d3a94}
-body{margin:0;background:#003399;color:var(--ink);font:700 21px/1.4 "Bradley Hand","Segoe Print","Ink Free",sans-serif;overflow-x:hidden}
+body{margin:0;background:#003399;color:var(--ink);font:700 21px/1.4 "Reenie Beanie","Bradley Hand","Segoe Print","Ink Free",sans-serif;overflow-x:hidden}
 main{max-width:820px;margin:auto;padding:18px 20px 0}
-p{margin:0}
+p{margin:0;text-wrap:pretty}
 ul,ol{list-style:none;margin:0;padding:0}
 .unseen{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
@@ -21,7 +23,7 @@ h1 svg{height:clamp(50px,10vw,74px);display:block}
 .box:nth-of-type(even)::before{transform:rotate(.5deg)}
 .edge{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 h2{margin:0 0 8px;font-size:31px;line-height:1.4;transform:rotate(-.8deg);transform-origin:left}
-.small{font-size:18px}
+.small{font-size:20px}
 
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;align-items:center;text-align:center}
 .hero p{margin:6px 0 0;font-size:24px;text-wrap:balance}
@@ -46,7 +48,7 @@ a:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 #days span{display:block}
 #days svg{width:100%;max-width:92px;display:block;margin:2px auto}
 
-footer{text-align:center;font-size:18px;color:#fff;padding:0 20px 44px}
+footer{text-align:center;font-size:20px;color:#fff;padding:0 20px 44px}
 #updated{display:block}
 
 .f{visibility:hidden}

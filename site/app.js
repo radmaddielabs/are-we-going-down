@@ -218,6 +218,7 @@ async function start() {
   }
   drawEdges();
   addEventListener("resize", drawEdges);
+  document.fonts?.addEventListener("loadingdone", drawEdges); // the text changes size
 }
 
 if (typeof document !== "undefined") start();
