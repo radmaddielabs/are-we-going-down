@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-27T16:16:11+00:00",
+  "as_of": "2026-12-27T16:41:26+00:00",
   "pct": 8.53,
   "display": "9%",
   "verdict": "Probably not.",
@@ -38,10 +38,10 @@
   ]
  },
  "mood": {
-  "as_of": "2026-12-27T16:02:35+00:00",
-  "gloom": 84,
+  "as_of": "2026-12-27T16:41:21+00:00",
+  "gloom": 85,
   "face": "miserable",
-  "reason": "Seven league games without a win, a home defeat to Sunderland with boos at the final whistle, and growing calls for David Moyes to go have left fans deeply unhappy. Some are already eyeing January transfers for a fix.",
+  "reason": "A Boxing Day home defeat to Sunderland, seven league games without a win and booing from their own crowd have fans fed up and questioning David Moyes. Talk of sacking him is growing louder.",
   "links": [
    {
     "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
@@ -49,14 +49,14 @@
     "source": "Grand Old Team"
    },
    {
-    "title": "Everton are spiraling again – but will wantaway owners TFG do anything about it?",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85820/everton-are-spiraling-again-but-will-wantaway-owners-tfg-do-anything-about-it",
+    "title": "Everton 0-2 Sunderland: Post-Match Reaction| Abject and frustrating home loss",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85740/everton-0-2-sunderland-post-match-reaction-abject-and-frustrating-home-loss",
     "source": "Royal Blue Mersey"
    },
    {
-    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
+    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
+    "source": "The Guardian"
    },
    {
     "title": "I’ll Always Have Time For David Moyes. Everton Should Sack Him.",
