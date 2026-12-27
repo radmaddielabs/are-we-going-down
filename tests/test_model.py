@@ -17,8 +17,9 @@ def day(n):
     return START + timedelta(days=n)
 
 
-def test_default_settings_file_matches_dataclass_and_rejects_unknown_keys(tmp_path):
-    assert load_settings(Path(__file__).parents[1] / "config/settings.json") == Settings()
+def test_settings_file_sets_every_value_and_unknown_keys_are_rejected(tmp_path):
+    path = Path(__file__).parents[1] / "config/settings.json"
+    assert vars(load_settings(path)) == json.loads(path.read_text())
     bad = tmp_path / "s.json"
     bad.write_text(json.dumps({"half_life_day": 30}))
     with pytest.raises(TypeError, match="half_life_day"):
