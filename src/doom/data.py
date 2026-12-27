@@ -94,23 +94,35 @@ def parse_fpl(bootstrap: dict, fixtures: list,
 
 
 def _return_date(news: str, today: date) -> date | None:
-    """The next occurrence, on or after `today`, of the day named in the news."""
+    """The day named in the news, in whichever year puts it within 180 days of `today`.
+
+    A date that has just passed stays in the past: the player is available again.
+    """
     found = re.search(r"(?:Expected back|Suspended until) (\d{1,2} [A-Z][a-z]{2})", news)
     if not found:
         return None
-    for year in range(today.year, today.year + 5):  # 5: reaches a 29 Feb
+    named = datetime.strptime(f"{found[1]} 2000", "%d %b %Y")  # 2000 allows 29 Feb
+
+    def in_year(year):
         try:
-            day = datetime.strptime(f"{found[1]} {year}", "%d %b %Y").date()
-        except ValueError:
-            continue
-        if day >= today:
-            return day
-    return None
+            return date(year, named.month, named.day)
+        except ValueError:  # 29 Feb outside a leap year
+            return date(year, 3, 1)
+
+    day = in_year(today.year)
+    if (today - day).days > 180:
+        return in_year(today.year + 1)
+    if (day - today).days > 180:
+        return in_year(today.year - 1)
+    return day
 
 
 def parse_fd_csv(text: str) -> list[Match]:
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    if "HomeTeam" not in (reader.fieldnames or []):
+        raise ValueError(f"not a results CSV, no HomeTeam column: {text[:80]!r}")
     matches = []
-    for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff"))):
+    for row in reader:
         if not row.get("HomeTeam"):
             continue
         home, away = (NAMES.get(row[k], row[k]) for k in ("HomeTeam", "AwayTeam"))
@@ -219,10 +231,12 @@ def fetch_current() -> tuple[list[Match], list[Absence]]:
 def load_season(code: str) -> list[Match]:
     """A finished season, e.g. "2425". The CSV is downloaded once into cache/."""
     path = CACHE / f"E0-{code}.csv"
-    if not path.exists():
-        text = _fetch(FD_URL.format(code=code))
-        CACHE.mkdir(exist_ok=True)
-        partial = path.with_suffix(".part")
-        partial.write_text(text, encoding="utf-8")
-        os.replace(partial, path)  # never leaves a half-written cache file
-    return parse_fd_csv(path.read_text(encoding="utf-8"))
+    if path.exists():
+        return parse_fd_csv(path.read_text(encoding="utf-8"))
+    text = _fetch(FD_URL.format(code=code))
+    matches = parse_fd_csv(text)  # raises on a bad response, before it is cached
+    CACHE.mkdir(exist_ok=True)
+    partial = path.with_suffix(".part")
+    partial.write_text(text, encoding="utf-8")
+    os.replace(partial, path)  # never leaves a half-written cache file
+    return matches

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from doom import data
 from doom.data import Match, implied_goals, merge, parse_fd_csv, parse_fpl
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -120,6 +121,34 @@ def test_expected_back_date_rolls_to_next_year():
     boot = bootstrap()
     boot["elements"][2]["news"] = "Knock - Expected back 30 Dec"
     assert absences(boot)["Grealish"].until == date(2026, 12, 30)
+
+
+@pytest.mark.parametrize("today, news, until", [
+    (date(2026, 12, 27), "Expected back 20 Dec", date(2026, 12, 20)),  # just passed
+    (date(2027, 1, 2), "Expected back 29 Dec", date(2026, 12, 29)),  # passed last year
+])
+def test_just_passed_date_stays_in_the_past(today, news, until):
+    boot = bootstrap()
+    boot["elements"][2]["news"] = news
+    found = {a.player: a for a in parse_fpl(boot, fixtures(), today=today)[1]}
+    assert found["Grealish"].until == until
+
+
+NOT_CSV = "<!DOCTYPE html>\n<html><body>Service unavailable</body></html>\n"
+
+
+@pytest.mark.parametrize("text", [NOT_CSV, ""])
+def test_response_that_is_not_the_csv_raises(text):
+    with pytest.raises(ValueError, match="HomeTeam"):
+        parse_fd_csv(text)
+
+
+def test_bad_season_download_raises_and_is_not_cached(monkeypatch, tmp_path):
+    monkeypatch.setattr(data, "_fetch", lambda url: NOT_CSV)
+    monkeypatch.setattr(data, "CACHE", tmp_path)
+    with pytest.raises(ValueError):
+        data.load_season("2425")
+    assert list(tmp_path.iterdir()) == []
 
 
 def poisson_odds(lh, la, margin=1.06):
