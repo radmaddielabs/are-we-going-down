@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Are we going down? Everton relegation odds</title>
+<meta name="description" content="Everton's chance of relegation, worked out from results, next to how the fans feel about it.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Are we going down?">
+<meta property="og:description" content="Everton's chance of relegation, worked out from results, next to how the fans feel about it.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+<h1 id="title"><span id="title-text">Are we going down?</span></h1>
+<div id="under"></div>
+<p class="who">(we = Everton)</p>
+<div id="notes" role="status"></div>
+<noscript><p class="who">This page needs JavaScript to draw itself.</p></noscript>
+
+<section class="box hero" id="hero" hidden>
+<div><div id="number"></div><p><span id="verdict"></span><span id="place"></span></p></div>
+<div><div id="face"></div><p id="mood"></p></div>
+<p class="gap"><mark id="gap"></mark></p>
+</section>
+
+<section class="box" id="why-number" hidden>
+<h2>Why the number?</h2>
+<ul id="reasons"></ul>
+</section>
+
+<section class="box" id="why-face" hidden>
+<h2>Why the face?</h2>
+<p id="mood-reason"></p>
+<ul id="links"></ul>
+</section>
+
+<section class="box" id="history" hidden>
+<h2>Recent days</h2>
+<ol id="days"></ol>
+</section>
+</main>
+<footer><span id="updated"></span>Made by a fan, just for fun. Not connected to Everton Football Club.</footer>
+</body>
+</html>

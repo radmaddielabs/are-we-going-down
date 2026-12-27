@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { FACES, digits, face, title } from "../site/doodle.js";
+import {
+  gapLine, movement, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
+  wantsSample, webAddress,
+} from "../site/app.js";
+
+const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
+const NOW = new Date("2026-12-27T18:00:00Z");
+const NUMBER = {
+  as_of: "2026-12-27T16:00:00+00:00", pct: 8.53, display: "9%", verdict: "Probably not.",
+  position: 14, points: 18, gap: 5, settled: null, final: false,
+  reasons: [
+    { id: "form", delta: -0.4, text: "Seven league games without a win." },
+    { id: "rivals", delta: -12.6, text: "The weakest near us: Hull." },
+  ],
+};
+const MOOD = {
+  as_of: "2026-12-27T16:02:00+00:00", gloom: 84, face: "miserable", reason: "Boos at full time.",
+  links: [{ title: "A story", url: "https://example.com/a", source: "BBC Sport" }],
+};
+const DAYS = [
+  { date: "2026-12-26", pct: 0.4, gloom: null, face: null },
+  { date: "2026-12-27", pct: 8.53, gloom: 84, face: "miserable" },
+];
+
+// Just enough of a DOM for render(). Text is kept as text, and anything that would parse
+// a string as HTML throws, so using it for data (or for anything else) fails the tests.
+class Element {
+  constructor(tag) {
+    Object.assign(this, { tag, attributes: {}, children: [], hidden: false });
+  }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  set textContent(text) { this.children = [String(text)]; }
+  get textContent() { return this.children.map((c) => c.textContent ?? c).join(""); }
+  set href(url) { this.attributes.href = url; }
+  set rel(value) { this.attributes.rel = value; }
+  set className(value) { this.attributes.class = value; }
+  set innerHTML(_) { throw new Error("innerHTML used"); }
+  set outerHTML(_) { throw new Error("outerHTML used"); }
+  insertAdjacentHTML() { throw new Error("insertAdjacentHTML used"); }
+  all(tag) {
+    return this.children.filter((c) => c instanceof Element)
+      .flatMap((c) => [...(c.tag === tag ? [c] : []), ...c.all(tag)]);
+  }
+}
+
+/** Render onto a fake page that has the ids of the real one. */
+function show(latest, history = [], options = {}) {
+  const ids = Object.fromEntries(
+    [...page.matchAll(/<(\w+)[^>]*? id="([\w-]+)"/g)].map(([, tag, id]) => [id, new Element(tag)]));
+  globalThis.document = {
+    createElement: (tag) => new Element(tag),
+    createElementNS: (_, tag) => new Element(tag),
+    getElementById: (id) => ids[id] ?? null,
+  };
+  render(latest, history, { now: NOW, ...options });
+  return ids;
+}
+
+test("the page shows the number, the mood and why", () => {
+  const ids = show({ number: NUMBER, mood: MOOD }, DAYS);
+  assert.equal(ids.number.all("svg")[0].attributes["aria-label"], "9%");
+  assert.equal(ids.verdict.textContent, "Probably not.");
+  assert.equal(ids.place.textContent, "14th, five points above the drop");
+  assert.equal(ids.mood.textContent, "Mood: Miserable");
+  assert.equal(ids.gap.textContent, "9% doomed. Feels like 84%.");
+  assert.match(ids.reasons.textContent, /Form: barely matters.*Rivals: 13% less doomed/);
+  assert.equal(ids["mood-reason"].textContent, "Boos at full time.");
+  assert.deepEqual(ids.links.all("a")[0].attributes,
+    { href: "https://example.com/a", rel: "noopener noreferrer" });
+  assert.match(ids.links.textContent, /A story.*BBC Sport/);
+  assert.equal(ids.updated.textContent, "Updated Sunday 27 December 2026.");
+  assert.equal(ids.notes.textContent, "");
+  for (const id of ["hero", "why-number", "why-face", "history"]) assert.equal(ids[id].hidden, false);
+});
+
+test("faceless mood hides feels-like", () => {
+  for (const mood of [null, undefined, { ...MOOD, face: "smug" }]) {
+    const ids = show({ number: NUMBER, mood });
+    assert.equal(ids.gap.textContent, "9% doomed.");
+    assert.equal(ids.face.all("svg")[0].attributes["aria-label"], "Face with a question mark");
+    assert.equal(ids["why-face"].hidden, true);
+  }
+});
+
+test("a mood without a number still shows", () => {
+  const ids = show({ number: null, mood: MOOD });
+  assert.equal(ids.verdict.textContent, "No number yet.");
+  assert.equal(ids.gap.textContent, "Feels like 84%.");
+  assert.equal(ids["why-number"].hidden, true);
+});
+
+test("stale number shows its date", () => {
+  const at = (hours) => new Date(NOW - hours * 3600e3).toISOString();
+  const old = { ...NUMBER, as_of: at(36.1) };
+  const ids = show({ number: old, mood: MOOD });
+  assert.equal(ids.notes.textContent, "The number is from Saturday 26 December 2026.");
+  assert.deepEqual(staleNotes({ ...NUMBER, as_of: at(35.9) }, MOOD, NOW), []);
+  assert.deepEqual(staleNotes(NUMBER, { ...MOOD, as_of: at(72) }, NOW),
+    ["The mood is from Thursday 24 December 2026."]);
+  assert.equal(staleNotes(old, { ...MOOD, as_of: at(72) }, NOW).length, 2);
+  assert.deepEqual(staleNotes({ ...old, final: true }, { ...MOOD, as_of: at(72) }, NOW), []);
+});
+
+test("html in reason is inert", () => {
+  const bad = '<img src=x onerror="alert(1)"><b>hi</b>';
+  const ids = show({
+    number: { ...NUMBER, verdict: bad, reasons: [{ id: "form", delta: 1, text: bad }] },
+    mood: { ...MOOD, reason: bad, links: [
+      { title: bad, url: "https://example.com/", source: bad },
+      { title: "script", url: "javascript:alert(1)", source: "x" }] },
+  });
+  assert.equal(ids["mood-reason"].textContent, bad);
+  assert.ok(ids.reasons.textContent.includes(bad));
+  assert.ok(ids.links.textContent.includes(bad));
+  assert.equal(ids.links.all("a").length, 1);
+  for (const element of Object.values(ids)) {
+    assert.deepEqual([...element.all("img"), ...element.all("b")], []);
+  }
+});
+
+test("only web addresses become links", () => {
+  assert.equal(webAddress("http://example.com/a?b=1"), "http://example.com/a?b=1");
+  for (const bad of ["javascript:alert(1)", "data:text/html,x", "/a", "", null]) {
+    assert.equal(webAddress(bad), null);
+  }
+});
+
+test("every display string draws", () => {
+  const all = ["0%", "<1%", ">99%", "100%", ...Array.from({ length: 99 }, (_, i) => `${i + 1}%`)];
+  for (const text of all) {
+    const { shapes, width } = digits(text);
+    // Every character leaves ink in its own stretch of the picture
+    const starts = new Set(shapes.map(([, { d }]) => d.match(/^M([-\d.]+)/)[1]));
+    assert.ok(starts.size >= text.length && width > 60 * text.length, text);
+    assert.ok(!shapes.some(([, { d }]) => d.includes("NaN")), text);
+  }
+  assert.throws(() => digits("x%"));
+});
+
+test("small numbers are spoken in words", () => {
+  const label = (display) => show({ number: { ...NUMBER, display }, mood: MOOD })
+    .number.all("svg")[0].attributes["aria-label"];
+  assert.equal(label("<1%"), "less than 1%");
+  assert.equal(label(">99%"), "more than 99%");
+});
+
+test("every face and the title draw", () => {
+  const names = ["buzzing", "cheerful", "twitchy", "worried", "miserable", "meltdown"];
+  assert.deepEqual(Object.keys(FACES), names);
+  assert.equal(FACES.meltdown.label, "Full meltdown");
+  for (const name of [...names, null]) assert.ok(face(name).length > 5);
+  assert.equal(title("ARE WE GOING DOWN?").length, 4);
+});
+
+test("place line", () => {
+  const place = (position, gap) => placeLine({ position, gap, settled: null });
+  assert.equal(place(14, 5), "14th, five points above the drop");
+  assert.equal(place(17, 1), "17th, one point above the drop");
+  assert.equal(place(17, 0), "17th, level on points with the drop zone");
+  assert.equal(place(18, 0), "18th, level on points with safety");
+  assert.equal(place(18, -2), "18th, two points from safety");
+  assert.equal(place(20, -1), "20th, one point from safety");
+  assert.equal(place(1, 40), "1st, 40 points above the drop");
+  assert.equal(place(2, 19), "2nd, nineteen points above the drop");
+  assert.equal(place(3, 20), "3rd, 20 points above the drop");
+  assert.equal(place(11, 3), "11th, three points above the drop");
+  assert.equal(placeLine({ position: 14, gap: 30, settled: "safe" }), "");
+});
+
+test("movement", () => {
+  assert.equal(movement(-12.6), "13% less doomed");
+  assert.equal(movement(2.2), "2% more doomed");
+  assert.equal(movement(0.5), "1% more doomed");
+  assert.equal(movement(-0.4), "barely matters");
+  assert.equal(movement(0), "barely matters");
+});
+
+test("gap line", () => {
+  assert.equal(gapLine({ display: "<1%" }, { gloom: 95 }), "<1% doomed. Feels like 95%.");
+  assert.equal(gapLine({ display: "100%" }, null), "100% doomed.");
+});
+
+test("updated uses the older date, in UK time", () => {
+  const at = (as_of) => ({ as_of });
+  assert.equal(updatedLine(at("2026-06-30T23:30:00+00:00"), at("2026-07-03T12:00:00+00:00")),
+    "Updated Wednesday 1 July 2026.");
+  assert.equal(updatedLine(at("2026-12-27T12:00:00+00:00"), at("2026-12-25T12:00:00+00:00")),
+    "Updated Friday 25 December 2026.");
+  assert.equal(updatedLine(at("2026-12-27T12:00:00+00:00"), null),
+    "Updated Sunday 27 December 2026.");
+});
+
+test("history shows from two days, and at most fourteen", () => {
+  assert.equal(show({ number: NUMBER, mood: MOOD }, DAYS.slice(1)).history.hidden, true);
+  const { days } = show({ number: { ...NUMBER, display: "8%" }, mood: MOOD }, DAYS);
+  const [first, second] = days.children;
+  assert.equal(first.textContent, "26 Dec<1%");
+  assert.equal(first.all("svg")[0].attributes["aria-label"], "Face with a question mark");
+  assert.equal(second.textContent, "27 Dec8%"); // the same as the big number
+  assert.equal(second.all("svg")[0].attributes["aria-label"], "Miserable face");
+  const many = Array.from({ length: 20 }, (_, i) => ({ ...DAYS[1], date: `2026-12-${i + 10}` }));
+  const shown = show({ number: NUMBER, mood: MOOD }, many).days.children;
+  assert.equal(shown.length, 14);
+  assert.match(shown[0].textContent, /^16 Dec/);
+});
+
+test("malformed history counts as none", () => {
+  assert.deepEqual(readHistory(DAYS), DAYS);
+  for (const bad of [null, {}, "x", [null], [{ date: "soon", pct: 1 }],
+    [{ date: "2026-99-99", pct: 1 }], [{ date: "2026-12-27", pct: null }]]) {
+    assert.deepEqual(readHistory(bad), []);
+  }
+});
+
+test("a failed load says so", () => {
+  const ids = show({ number: NUMBER, mood: MOOD });
+  showFailure();
+  assert.match(ids.notes.textContent, /couldn't load/i);
+  assert.equal(ids.hero.hidden, true);
+});
+
+test("sample mood is local only and says what it is", () => {
+  const at = (hostname, search) => wantsSample({ hostname, search });
+  assert.equal(at("localhost", "?sample=1"), true);
+  assert.equal(at("127.0.0.1", "?sample=1"), true);
+  assert.equal(at("localhost", ""), false);
+  assert.equal(at("example.github.io", "?sample=1"), false);
+  const { as_of, ...sample } = MOOD;
+  const ids = show({ number: NUMBER, mood: sample }, [], { sample: true });
+  assert.equal(ids.notes.textContent, "(sample mood)");
+  assert.equal(ids.updated.textContent, "Updated Sunday 27 December 2026.");
+});
+
+test("the page has its fixed words and no inline code", () => {
+  assert.ok(page.includes("(we = Everton)"));
+  assert.ok(page.includes(
+    "Made by a fan, just for fun. Not connected to Everton Football Club."));
+  assert.match(page, /Content-Security-Policy/);
+  assert.doesNotMatch(page, / style=|<style| on\w+=|<script>|(src|href)="(https?:)?\//);
+});

@@ -17,10 +17,20 @@ python3 -m venv .venv
 .venv/bin/python -m doom.build number   # no key needed
 .venv/bin/python -m doom.build mood     # needs ANTHROPIC_API_KEY; makes one paid Claude call
 .venv/bin/pytest                        # no network, no key
+node --test tests/*.test.mjs            # the page; needs Node 22 or later, no packages
 ```
 
 Both updates write to `site/data`. If one fails, its old values and date stay and the command exits
 non-zero. `.github/workflows/update.yml` runs both twice a day.
+
+To see the page, run this and open http://localhost:8000:
+
+```sh
+python3 -m http.server -d site
+```
+
+To try it with a made-up mood, serve the whole repo with `python3 -m http.server -b 127.0.0.1`
+instead and open http://localhost:8000/site/?sample=1. This only works on your own computer.
 
 How well the number did on past seasons: [docs/backtest.md](docs/backtest.md).
 

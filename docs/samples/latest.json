@@ -1,0 +1,11 @@
+{
+ "mood": {
+  "gloom": 95,
+  "face": "meltdown",
+  "reason": "This is a made-up mood for trying out the page. Imagine a lost derby, a missed penalty and a pie that was cold in the middle.",
+  "links": [
+   {"title": "A sample story with <b>markup</b> in its title", "url": "https://example.com/one", "source": "Sample News"},
+   {"title": "Another sample story", "url": "https://example.com/two", "source": "Sample Fan Site"}
+  ]
+ }
+}

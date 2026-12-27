@@ -52,6 +52,7 @@ jobs:
           python-version: "3.14"
       - run: pip install -e ".[dev]"
       - run: pytest -q
+      - run: node --test tests/*.test.mjs
 
       # Mood first: saving the final number ends all updates, and the last face
       # should be the one from after the last game.
