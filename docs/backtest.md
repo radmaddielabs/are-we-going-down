@@ -172,7 +172,7 @@ That is too few games to judge it by.
 - Injuries were not in the past-season forecasts.
 - Real kick-off dates of later games were used, including rearranged ones. With rest switched off
   that makes no difference to the forecast.
-- Games waiting for their odds are left out of the ratings for a few days, so a very recent change
-  in form shows up late.
+- A game waiting for its odds counts for only 10% in the ratings if its xG has arrived, and not at
+  all if neither has. So a very recent change in form shows up a few days late.
 - The ratings assume clubs stay about as good as they are now. New managers and January signings
   are not foreseen.

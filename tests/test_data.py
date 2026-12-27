@@ -152,7 +152,7 @@ def test_response_that_is_not_the_csv_raises(text):
 
 
 def test_bad_season_download_raises_and_is_not_cached(monkeypatch, tmp_path):
-    monkeypatch.setattr(data, "_fetch", lambda url: NOT_CSV)
+    monkeypatch.setattr(data, "fetch_text", lambda url: NOT_CSV)
     monkeypatch.setattr(data, "CACHE", tmp_path)
     with pytest.raises(ValueError):
         data.load_season("2425")

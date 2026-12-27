@@ -214,7 +214,7 @@ def implied_goals(h: float, d: float, a: float,
     return float(home), float(away)
 
 
-def _fetch(url: str) -> str:
+def fetch_text(url: str) -> str:
     request = urllib.request.Request(url, headers={"User-Agent": "are-we-going-down/1.0"})
     with urllib.request.urlopen(request, timeout=20) as response:
         return response.read().decode("utf-8-sig")
@@ -222,12 +222,12 @@ def _fetch(url: str) -> str:
 
 def fetch_current() -> tuple[list[Match], list[Absence]]:
     """This season, fetched fresh every time."""
-    matches, absences = parse_fpl(json.loads(_fetch(FPL_URL + "bootstrap-static/")),
-                                  json.loads(_fetch(FPL_URL + "fixtures/")))
+    matches, absences = parse_fpl(json.loads(fetch_text(FPL_URL + "bootstrap-static/")),
+                                  json.loads(fetch_text(FPL_URL + "fixtures/")))
     today = datetime.now(UK).date()
     start = today.year if today.month >= 7 else today.year - 1
     code = f"{start % 100:02d}{(start + 1) % 100:02d}"
-    return merge(matches, parse_fd_csv(_fetch(FD_URL.format(code=code)))), absences
+    return merge(matches, parse_fd_csv(fetch_text(FD_URL.format(code=code)))), absences
 
 
 def load_season(code: str) -> list[Match]:
@@ -235,7 +235,7 @@ def load_season(code: str) -> list[Match]:
     path = CACHE / f"E0-{code}.csv"
     if path.exists():
         return parse_fd_csv(path.read_text(encoding="utf-8"))
-    text = _fetch(FD_URL.format(code=code))
+    text = fetch_text(FD_URL.format(code=code))
     matches = parse_fd_csv(text)  # raises on a bad response, before it is cached
     CACHE.mkdir(exist_ok=True)
     partial = path.with_suffix(".part")

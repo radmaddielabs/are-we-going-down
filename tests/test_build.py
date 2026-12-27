@@ -2,7 +2,9 @@ import json
 from datetime import datetime, timedelta, timezone
 from itertools import permutations
 from pathlib import Path
+from types import SimpleNamespace
 
+import anthropic
 import pytest
 
 from doom import build, data, mood
@@ -120,7 +122,8 @@ def test_history_uses_the_uk_date(tmp_path):
     assert saved(tmp_path, "history")[0]["date"] == "2026-10-02"
 
 
-@pytest.mark.parametrize("text", ["{oops", "", "[]", '{"number": 5}', "\udcff"])
+@pytest.mark.parametrize("text", ["{oops", "", "[]", '{"number": 5}',
+                                  '{"mood": {"as_of": "soon"}}', '{"mood": {"as_of": 5}}', "\udcff"])
 def test_corrupt_latest_is_treated_as_missing(tmp_path, capsys, text):
     path = tmp_path / "latest.json"
     path.write_bytes(text.encode("utf-8", "surrogateescape"))
@@ -170,6 +173,11 @@ def test_level_on_points_at_the_end_is_settled_by_the_table(tmp_path):
     assert [reason["delta"] for reason in number["reasons"]] == [0, 0, 0, 0]
 
 
+def test_missing_fixtures_do_not_end_the_season(tmp_path):
+    number = build.update(tmp_path, lambda: (season(30)[:-1], []), None, NOW)["number"]
+    assert number["final"] is False
+
+
 @pytest.mark.parametrize("pct, text", [
     (0, "<1%"), (0.99, "<1%"), (1, "1%"), (13.4, "13%"), (98.7, "99%"), (99, "99%"),
     (99.01, ">99%"), (100, ">99%"),
@@ -214,6 +222,20 @@ def test_no_key_keeps_the_mood_and_exits_non_zero(tmp_path, monkeypatch, capsys)
     assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
 
 
+def test_mood_command_with_a_key(tmp_path, monkeypatch):
+    items = [{"title": "Boos", "summary": "", "url": "https://example.com/1", "source": "BBC Sport"}]
+    answer = json.dumps({"gloom": 82, "reason": "Booed off.", "links": [1]})
+    response = SimpleNamespace(stop_reason="end_turn",
+                               content=[SimpleNamespace(type="text", text=answer)])
+    client = SimpleNamespace(messages=SimpleNamespace(create=lambda **request: response))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **options: client)
+    monkeypatch.setattr(mood, "read_feeds", lambda urls: items if urls == mood.FEEDS else [])
+    assert run(monkeypatch, tmp_path, "mood") == 0
+    assert saved(tmp_path)["mood"]["face"] == "miserable"
+    assert saved(tmp_path)["mood"]["links"][0]["url"] == "https://example.com/1"
+
+
 def test_finished_season_exits_zero_even_without_a_key(tmp_path, monkeypatch):
     build.update(tmp_path, lambda: (season(30), []), None, NOW)
     assert run(monkeypatch, tmp_path, "mood") == 0
@@ -226,3 +248,9 @@ def test_workflow_checks_every_feed_and_guards_the_key():
         assert url in text
     assert "pull_request" not in text
     assert text.count("secrets.") == 1
+
+
+def test_workflow_starts_from_the_branch_tip():
+    # The default is the triggering commit, which a queued run finds out of date
+    text = (Path(__file__).parents[1] / ".github/workflows/update.yml").read_text()
+    assert "ref: ${{ github.ref_name }}" in text

@@ -51,9 +51,10 @@ def _number(matches, absences, now: datetime) -> dict:
     deductions = json.loads((ROOT / "config/deductions.json").read_text(encoding="utf-8"))
     base = simulate(matches, fit(matches, s, now), s, absences, deductions, as_of=now)
     why = reasons(matches, s, absences, deductions, base, now)
-    final = all(m.hg is not None for m in matches)
+    clubs = len(table(matches, deductions))
+    final = len(matches) == clubs * (clubs - 1) and all(m.hg is not None for m in matches)
     if final:  # clubs level on points are now separated by the table itself
-        down = base.position > len(table(matches, deductions)) - RELEGATED
+        down = base.position > clubs - RELEGATED
         base = replace(base, pct=100.0 * down, settled="down" if down else "safe")
     return {
         "as_of": _stamp(now), "pct": round(base.pct, 3),
@@ -88,9 +89,13 @@ def _read(path: Path, valid, missing):
 
 
 def _is_latest(saved) -> bool:
-    return isinstance(saved, dict) and all(
-        saved.get(part) is None or isinstance(saved[part], dict) and "as_of" in saved[part]
-        for part in ("number", "mood"))
+    try:
+        for part in ("number", "mood"):
+            if saved.get(part) is not None:
+                _uk_date(saved[part]["as_of"])
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
+    return True
 
 
 def _is_history(saved) -> bool:

@@ -21,7 +21,9 @@ FEEDS = {
     "https://royalbluemersey.sbnation.com/rss/index.xml": "Royal Blue Mersey",
 }
 MAX_AGE = timedelta(hours=72)
+MAX_EARLY = timedelta(hours=3)  # allows for clocks and time zones, not wrong dates
 MAX_ITEMS = 40
+MAX_TITLE = 200
 MAX_SUMMARY = 600
 MAX_REASON = 240
 MAX_LINKS = 4
@@ -72,13 +74,21 @@ class _Text(HTMLParser):
     def __init__(self):
         super().__init__()
         self.parts = []
+        self.hidden = False  # inside a script or style, which cannot be nested
 
     def handle_starttag(self, tag, attrs):
         if tag in ("p", "br", "li", "div"):
             self.parts.append(" ")
+        if tag in ("script", "style"):
+            self.hidden = True
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.hidden = False
 
     def handle_data(self, text):
-        self.parts.append(text)
+        if not self.hidden:
+            self.parts.append(text)
 
 
 def _plain(html: str | None) -> str:
@@ -116,7 +126,7 @@ def _parse(xml: str, source: str) -> list[dict]:
         if published.tzinfo is None:
             published = published.replace(tzinfo=timezone.utc)
         items.append({
-            "title": _plain(title), "url": url, "source": source,
+            "title": _plain(title)[:MAX_TITLE], "url": url, "source": source,
             "summary": textwrap.shorten(_plain(summary), MAX_SUMMARY, placeholder="..."),
             "published": published.astimezone(timezone.utc).isoformat(),
         })
@@ -128,14 +138,15 @@ def read_feeds(urls, now: datetime | None = None) -> list[dict]:
     items, dead = [], 0
     for url in urls:
         try:
-            items += _parse(data._fetch(url), FEEDS.get(url) or urlsplit(url).netloc)
+            items += _parse(data.fetch_text(url), FEEDS.get(url) or urlsplit(url).netloc)
         except Exception as error:  # one bad feed must not cost us the others
             dead += 1
             print(f"feed failed: {url}: {type(error).__name__}: {error}", file=sys.stderr)
     if dead == len(urls):
         raise RuntimeError("every feed failed")
-    oldest = ((now or datetime.now(timezone.utc)) - MAX_AGE).isoformat()
-    recent = [item for item in items if item["published"] >= oldest]
+    now = now or datetime.now(timezone.utc)
+    oldest, newest = (now - MAX_AGE).isoformat(), (now + MAX_EARLY).isoformat()
+    recent = [item for item in items if oldest <= item["published"] <= newest]
     return sorted(recent, key=lambda item: item["published"], reverse=True)[:MAX_ITEMS]
 
 

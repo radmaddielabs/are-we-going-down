@@ -43,6 +43,10 @@ jobs:
           done
 
       - uses: actions/checkout@v7
+        with:
+          # The branch tip. The default is the commit that triggered the run, which is
+          # out of date if this run waited behind another one or was started again.
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"

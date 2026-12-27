@@ -1,4 +1,6 @@
 import ast
+import math
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from itertools import permutations
 from pathlib import Path
@@ -41,29 +43,53 @@ def test_number_modules_do_not_import_mood(module):
 
 
 @pytest.mark.parametrize("results, text", [
-    ("", "No games played yet."),
-    ("W", "Won the last one."),
-    ("LW", "Won the last one."),
-    ("LWW", "Two wins in a row."),
-    ("DWWW", "Three wins in a row."),
-    ("LDWDW", "Unbeaten in four."),
-    ("LDWW", "Unbeaten in three."),
-    ("D", "Drew the last one."),
-    ("WLD", "Drew the last one."),
-    ("LWDD", "Unbeaten in three."),
-    ("WLDLDLLL", "Seven without a win."),
-    ("WLLL", "Three defeats in a row."),
-    ("WLL", "Two defeats in a row."),
-    ("WDL", "Lost the last one."),
-    ("DDD", "Three without a win."),
-    ("W" + "L" * 25, "25 defeats in a row."),
+    ("W", "Won the last league game"),
+    ("LW", "Won the last league game"),
+    ("LWW", "Two league wins in a row"),
+    ("DWWW", "Three league wins in a row"),
+    ("LDWDW", "Unbeaten in four league games"),
+    ("LDWW", "Unbeaten in three league games"),
+    ("D", "Drew the last league game"),
+    ("WLD", "Drew the last league game"),
+    ("LWDD", "Unbeaten in three league games"),
+    ("WLDLDLLL", "Seven league games without a win"),
+    ("WLLL", "Three league defeats in a row"),
+    ("WLL", "Two league defeats in a row"),
+    ("WDL", "Lost the last league game"),
+    ("DDD", "Three league games without a win"),
+    ("W" + "L" * 25, "25 league defeats in a row"),
 ])
-def test_form_text(results, text):
-    assert why.form_text(played(results)) == text
+def test_form_text_names_the_run(results, text):
+    assert why.form_text(played(results), 0).startswith(text + ", ")
+
+
+@pytest.mark.parametrize("results, delta, clause", [
+    ("LLL", 0.5, "and it's dragging our rating down."),
+    ("LLL", 0.4, "but it's barely changed how we're rated."),
+    ("LLL", -0.4, "but it's barely changed how we're rated."),
+    ("LLL", -0.5, "but we're still rated better than earlier in the season."),
+    ("WWW", 0.5, "but we're still rated worse than earlier in the season."),
+    ("WWW", 0, "but it's barely changed how we're rated."),
+    ("WWW", -0.5, "and it's pushing our rating up."),
+    ("LDWD", -0.5, "and it's pushing our rating up."),
+    ("LW", 0.5, "but we're rated worse than earlier in the season."),
+    ("LW", 0, "and we're rated much the same as earlier in the season."),
+    ("LW", -0.5, "and we're rated better than earlier in the season."),
+    ("WL", 0.5, "and we're rated worse than earlier in the season."),
+    ("WL", -0.5, "but we're rated better than earlier in the season."),
+    ("WLD", 0.5, "and we're rated worse than earlier in the season."),
+    ("WLD", -0.5, "and we're rated better than earlier in the season."),
+])
+def test_form_text_agrees_with_its_delta(results, delta, clause):
+    assert why.form_text(played(results), delta).split(", ", 1)[1] == clause
+
+
+def test_form_before_any_games():
+    assert why.form_text([], 0) == "No league games played yet."
 
 
 def test_form_goes_by_kickoff_not_list_order():
-    assert why.form_text(played("WLLL")[::-1]) == "Three defeats in a row."
+    assert why.form_text(played("WLLL")[::-1], 0).startswith("Three league defeats in a row")
 
 
 def upcoming(*games):
@@ -77,14 +103,15 @@ STARTED = ("Everton", "Spurs", day(5) - timedelta(hours=1))
 
 
 @pytest.mark.parametrize("games, text", [
-    ([LEEDS, CITY], "Man City at home next, then Leeds away."),
-    ([CITY, ARSENAL_TBC], "Man City at home next, with one more to play."),
-    ([CITY, ARSENAL_TBC, ARSENAL_TBC], "Man City at home next, with two more to play."),
-    ([STARTED, CITY, LEEDS], "Man City at home next, then Leeds away."),
-    ([LEEDS], "One game left: Leeds away."),
-    ([ARSENAL_TBC], "One game left: Arsenal away."),
-    ([ARSENAL_TBC, ARSENAL_TBC], "Two games left, dates to be confirmed."),
-    ([], "No games left."),
+    ([LEEDS, CITY], "Man City at home next in the league, then Leeds away."),
+    ([CITY, ARSENAL_TBC], "Man City at home next in the league, with one more to play."),
+    ([CITY, ARSENAL_TBC, ARSENAL_TBC], "Man City at home next in the league, with two more to play."),
+    ([STARTED, CITY, LEEDS], "Man City at home next in the league, then Leeds away."),
+    ([LEEDS], "One league game left: Leeds away."),
+    ([("Everton", "Coventry City", day(9))], "One league game left: Coventry at home."),
+    ([ARSENAL_TBC], "One league game left: Arsenal away."),
+    ([ARSENAL_TBC, ARSENAL_TBC], "Two league games left, dates to be confirmed."),
+    ([], "No league games left."),
 ])
 def test_fixtures_text(games, text):
     others = upcoming(("Leeds", "Man City", day(6)))
@@ -96,9 +123,9 @@ def out(player, share, until=None, club="Everton"):
 
 
 @pytest.mark.parametrize("absences, text", [
-    ([], "No regulars missing (estimate)"),
-    ([out("Salah", 0.09, club="Liverpool")], "No regulars missing (estimate)"),
-    ([out("Back", 0.09, date(2026, 8, 15)), out("Certain", 0.0)], "No regulars missing (estimate)"),
+    ([], "Nobody listed as missing for us (estimate)"),
+    ([out("Salah", 0.09, club="Liverpool")], "Nobody listed as missing for us (estimate)"),
+    ([out("Back", 0.09, date(2026, 8, 15)), out("Certain", 0.0)], "Nobody listed as missing for us (estimate)"),
     ([out("A", 0.01)], "Out or doubtful: A (estimate)"),
     ([out("A", 0.01), out("B", 0.09)], "Out or doubtful: B and A (estimate)"),
     ([out("A", 0.01), out("B", 0.09), out("C", 0.05)], "Out or doubtful: B, C and A (estimate)"),
@@ -109,27 +136,28 @@ def test_injuries_text(absences, text):
     assert why.injuries_text(absences, START) == text
 
 
-def rated(**strength):
-    clubs = ["Everton", "A", "B", "C"]
-    return Ratings({c: strength.get(c, 1.0) for c in clubs}, dict.fromkeys(clubs, 1.0), 1.5, 1.2)
+def rated(clubs, **strength):
+    ratio = {"Everton": 0.5} | {c: strength.get(c.split()[0], 1.0) for c in clubs}
+    # Split across both ratings, so ranking by attack or defence alone would fail
+    return Ratings({c: 2 * v if c == "Hull City" else v for c, v in ratio.items()},
+                   {c: 2.0 if c == "Hull City" else 1.0 for c in ratio}, 1.5, 1.2)
 
 
-@pytest.mark.parametrize("deductions, ratings, text", [
-    ({}, rated(A=0.8), "Three clubs within ten points of us, one of them rated below average."),
-    ({}, rated(A=0.8, B=0.9),
-     "Three clubs within ten points of us, two of them rated below average."),
-    ({}, rated(), "Three clubs within ten points of us, none of them rated below average."),
-    ({}, rated(A=0.8, B=0.8, C=0.8),
-     "Three clubs within ten points of us, all of them rated below average."),
-    ({"B": 11, "C": 11}, rated(A=0.8), "One club within ten points of us, rated below average."),
-    ({"B": 11, "C": 11}, rated(), "One club within ten points of us, rated average or better."),
-    ({"A": 10, "B": 11, "C": 11}, rated(),
-     "One club within ten points of us, rated average or better."),
-    ({"Everton": 11}, rated(), "No other club within ten points of us."),
+@pytest.mark.parametrize("strength, far, text", [
+    (dict(Ipswich=0.6, Coventry=0.7, Crystal=0.8, Hull=0.9), {},
+     "The weakest near us: Ipswich, Coventry and Crystal Palace."),
+    (dict(Hull=0.6, Crystal=0.8), {}, "The weakest near us: Hull and Crystal Palace."),
+    (dict(Hull=0.6), {}, "The weakest near us: Hull."),
+    (dict(Hull=0.6, Crystal=0.8), {"Hull City": 11}, "The weakest near us: Crystal Palace."),
+    (dict(Hull=0.6), {"Hull City": 10}, "The weakest near us: Hull."),
+    (dict(Hull=1.2), {}, "Nobody within ten points of us is rated below average."),
+    (dict(Hull=0.6), {"Everton": 11}, "No other club is within ten points of us."),
 ])
-def test_rivals_text(deductions, ratings, text):
-    ms = upcoming(("Everton", "A", day(1)), ("B", "C", day(1)))
-    assert why.rivals_text(ms, ratings, deductions) == text
+def test_rivals_text(strength, far, text):
+    clubs = ["Ipswich Town", "Coventry City", "Crystal Palace", "Hull City", "Arsenal"]
+    ms = upcoming(("Everton", clubs[0], day(1)), (clubs[1], clubs[2], day(1)),
+                  (clubs[3], clubs[4], day(1)))
+    assert why.rivals_text(ms, rated(clubs, **strength), far) == text
 
 
 def test_reasons_are_base_minus_each_rerun():
@@ -143,8 +171,15 @@ def test_reasons_are_base_minus_each_rerun():
     found = why.reasons(ms, s, absences, {}, base, now)
     assert [reason["id"] for reason in found] == ["form", "fixtures", "injuries", "rivals"]
     assert all(set(reason) == {"id", "delta", "text"} for reason in found)
-    fit_again = simulate(ms, r, s, (), {}, as_of=now)
-    assert found[2]["delta"] == pytest.approx(base.pct - fit_again.pct, abs=0.051)
-    assert found[2]["delta"] > 0  # only Everton have anyone missing
-    average = simulate(ms, r, s, absences, {}, as_of=now, average_rivals=True)
-    assert found[3]["delta"] == pytest.approx(base.pct - average.pct, abs=0.051)
+    all_season = fit(ms, replace(s, half_life_days=math.inf), now)
+    reruns = {
+        "form": simulate(ms, all_season, s, absences, {}, as_of=now),
+        "fixtures": simulate(ms, r, s, absences, {}, as_of=now, neutral_opponents=True),
+        "injuries": simulate(ms, r, s, (), {}, as_of=now),
+        "rivals": simulate(ms, r, s, absences, {}, as_of=now, average_rivals=True),
+    }
+    deltas = {reason["id"]: reason["delta"] for reason in found}
+    assert deltas == pytest.approx({name: base.pct - o.pct for name, o in reruns.items()}, abs=0.051)
+    assert all(abs(delta) > 0.1 for delta in deltas.values())  # or the test proves nothing
+    assert deltas["injuries"] > 0  # only Everton have anyone missing
+    assert found[0]["text"] == why.form_text(ms, deltas["form"])

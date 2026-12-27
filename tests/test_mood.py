@@ -36,7 +36,7 @@ def serve(monkeypatch):
             if isinstance(page, Exception):
                 raise page
             return page
-        monkeypatch.setattr(mood.data, "_fetch", fetch)
+        monkeypatch.setattr(mood.data, "fetch_text", fetch)
         return mood.read_feeds(pages, NOW)
     return install
 
@@ -62,6 +62,21 @@ def test_only_last_72_hours_newest_first_at_most_40(serve):
     many = serve({"u": rss(*[at(h) for h in range(1, 31)]), "v": rss(*[at(h) for h in range(1, 31)])})
     assert len(many) == 40
     assert max(int(i["title"]) for i in many) == 20
+
+
+def test_future_items_dropped(serve):
+    found = serve({"u": rss(item(title="Soon", when="Sun, 27 Dec 2026 15:00:00 GMT"),
+                            item(title="Typo", when="Sun, 27 Dec 2026 15:01:00 GMT"))})
+    assert [i["title"] for i in found] == ["Soon"]
+
+
+def test_script_and_style_contents_skipped(serve):
+    html = "<![CDATA[<style>p{x}</style>Boos<script>steal()</script> again]]>"
+    assert serve({"u": rss(item(description=html))})[0]["summary"] == "Boos again"
+
+
+def test_titles_capped_at_200_characters(serve):
+    assert len(serve({"u": rss(item(title="x" * 300))})[0]["title"]) == 200
 
 
 def test_javascript_url_dropped(serve):
