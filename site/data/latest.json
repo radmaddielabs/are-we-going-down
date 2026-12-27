@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-27T16:57:31+00:00",
+  "as_of": "2026-12-27T17:21:56+00:00",
   "pct": 8.53,
   "display": "9%",
   "verdict": "Probably not.",
@@ -35,13 +35,59 @@
     "text": "The weakest near us: Hull, Ipswich and Coventry.",
     "without": "21%"
    }
+  ],
+  "next": {
+   "club": "Man City",
+   "home": true,
+   "kickoff": "2026-12-29T20:15:00+00:00",
+   "win": "4%",
+   "draw": "8%",
+   "lose": "10%"
+  },
+  "drop": [
+   {
+    "club": "Ipswich",
+    "points": 13,
+    "display": "81%",
+    "us": false
+   },
+   {
+    "club": "Coventry",
+    "points": 16,
+    "display": "64%",
+    "us": false
+   },
+   {
+    "club": "Crystal Palace",
+    "points": 12,
+    "display": "59%",
+    "us": false
+   },
+   {
+    "club": "Fulham",
+    "points": 13,
+    "display": "38%",
+    "us": false
+   },
+   {
+    "club": "Sunderland",
+    "points": 17,
+    "display": "22%",
+    "us": false
+   },
+   {
+    "club": "Everton",
+    "points": 18,
+    "display": "9%",
+    "us": true
+   }
   ]
  },
  "mood": {
-  "as_of": "2026-12-27T16:57:27+00:00",
+  "as_of": "2026-12-27T17:21:52+00:00",
   "gloom": 84,
   "face": "miserable",
-  "reason": "Seven league games without a win, a home defeat to Sunderland, boos at full time and talk of sacking Moyes have left fans deeply miserable. Hopes for January signings are the main thing keeping some spirits up.",
+  "reason": "Seven league games without a win, boos at the final whistle and loud calls for Moyes to go have left fans deeply unhappy. Even the club's own supporters are turning on the manager after a home defeat to Sunderland.",
   "links": [
    {
     "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
