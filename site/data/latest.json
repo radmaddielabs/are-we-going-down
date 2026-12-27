@@ -33,5 +33,32 @@
    }
   ]
  },
- "mood": null
+ "mood": {
+  "as_of": "2026-12-27T16:02:35+00:00",
+  "gloom": 84,
+  "face": "miserable",
+  "reason": "Seven league games without a win, a home defeat to Sunderland with boos at the final whistle, and growing calls for David Moyes to go have left fans deeply unhappy. Some are already eyeing January transfers for a fix.",
+  "links": [
+   {
+    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
+    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
+    "source": "Grand Old Team"
+   },
+   {
+    "title": "Everton are spiraling again – but will wantaway owners TFG do anything about it?",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85820/everton-are-spiraling-again-but-will-wantaway-owners-tfg-do-anything-about-it",
+    "source": "Royal Blue Mersey"
+   },
+   {
+    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
+   },
+   {
+    "title": "I’ll Always Have Time For David Moyes. Everton Should Sack Him.",
+    "url": "https://www.grandoldteam.com/2026/12/26/why-everton-should-sack-david-moyes/",
+    "source": "Grand Old Team"
+   }
+  ]
+ }
 }
