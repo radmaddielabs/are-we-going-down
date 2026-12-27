@@ -127,6 +127,36 @@ def test_each_switch_leaves_the_others_games_alone():
     assert odds(others, r, average_rivals=True) != odds(others, r)
 
 
+def test_neutral_opponents_helps_against_strong_opponents():
+    r = ratings(**dict.fromkeys(CLUBS[1:], 1.4))
+    ms = season(190)
+    assert odds(ms, r, neutral_opponents=True)["Everton"] < odds(ms, r)["Everton"] - 0.1
+
+
+def test_average_rivals_hurts_when_rivals_are_weak():
+    r = ratings(**dict.fromkeys(CLUBS[1:4], 0.6))
+    ms = season()  # all level, so all are rivals
+    # A modest rise, as Everton's own games are still against the weak versions
+    assert odds(ms, r, average_rivals=True)["Everton"] > odds(ms, r)["Everton"] + 0.02
+
+
+@pytest.mark.parametrize("switch", [{}, {"neutral_opponents": True}, {"average_rivals": True}])
+def test_unknown_club_raises(switch):
+    with pytest.raises(ValueError, match="Evertn"):
+        odds(season(), ratings(), club="Evertn", **switch)
+
+
+def test_rest_coef_favours_the_rested_club():
+    clubs = ["Everton", "Busy", *CLUBS[1:7]]
+    ms = []
+    for week, opponent in enumerate(CLUBS[1:7]):  # each opponent played two days earlier
+        day = START + timedelta(days=7 * week)
+        ms += [Match(opponent, "Busy", day - timedelta(days=2), 0, 0),
+               Match("Everton", opponent, day, None, None)]
+    r = ratings(clubs)
+    assert odds(ms, r, Settings(rest_coef=0.05))["Everton"] < odds(ms, r)["Everton"] - 0.02
+
+
 def test_average_rivals_only_covers_clubs_within_ten_points():
     clubs = ["Everton", "Near", "Far", "P", "Q", "Filler"]
     ms = wins("Near", 3) + [result("Near", "P", 0, 0)] + wins("Far", 4) + \

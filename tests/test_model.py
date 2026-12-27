@@ -25,6 +25,21 @@ def test_default_settings_file_matches_dataclass_and_rejects_unknown_keys(tmp_pa
         load_settings(bad)
 
 
+@pytest.mark.parametrize("bad", [
+    {"w_chance": -0.1}, {"w_odds": -0.1}, {"w_chance": 0.6, "w_odds": 0.5},
+    {"half_life_days": 0}, {"prior": 0}, {"sigma": -0.1},
+    {"injury_cap": -0.01}, {"injury_cap": 1.01},
+])
+def test_impossible_settings_raise(bad):
+    with pytest.raises(ValueError, match=next(iter(bad))):
+        Settings(**bad)
+
+
+def test_edge_settings_are_allowed():
+    Settings(half_life_days=math.inf, w_chance=0.7, w_odds=0.3, sigma=0, injury_cap=0)
+    Settings(w_chance=0, w_odds=0, injury_cap=1)
+
+
 def test_stronger_scorer_gets_higher_attack():
     r = fit([Match("A", "B", day(0), 4, 0), Match("B", "A", day(7), 0, 3)],
             GOALS_ONLY, day(8))
@@ -63,8 +78,6 @@ def test_fit_ignores_unplayed_and_later_games():
              Match("B", "A", None, None, None)]
     r = fit(past + later, GOALS_ONLY, day(5))
     assert (r.attack["C"], r.defence["C"]) == (1.0, 1.0)
-    unshrunk = fit(past + later, Settings(w_chance=0, w_odds=0, prior=0), day(5))
-    assert (unshrunk.attack["C"], unshrunk.defence["C"]) == (1.0, 1.0)
     alone = fit(past, GOALS_ONLY, day(5))
     assert r.attack["A"] == pytest.approx(alone.attack["A"])
 

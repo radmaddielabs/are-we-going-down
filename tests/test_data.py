@@ -114,6 +114,14 @@ def test_absence_shares():
     assert found["Nørgaard"].until is None
 
 
+def test_doubt_without_a_date_lasts_ten_days():
+    assert absences()["Alysson"].until == date(2027, 1, 6)
+    boot = bootstrap()
+    alysson = next(p for p in boot["elements"] if p["web_name"] == "Alysson")
+    alysson["news"] = "Knock - Expected back 16 Jan"
+    assert absences(boot)["Alysson"].until == date(2027, 1, 16)
+
+
 def test_expected_back_date_rolls_to_next_year():
     found = absences()
     assert found["Grealish"].until == date(2027, 1, 1)

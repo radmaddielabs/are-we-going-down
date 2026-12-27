@@ -23,6 +23,20 @@ class Settings:
     rest_coef: float = 0.0  # log scale, per day of rest difference
     injury_cap: float = 0.08
 
+    def __post_init__(self):
+        rules = {
+            "w_chance and w_odds must be 0 or more and add up to at most 1":
+                self.w_chance >= 0 and self.w_odds >= 0
+                and self.w_chance + self.w_odds <= 1 + 1e-9,  # allows for rounding
+            "half_life_days must be above 0": self.half_life_days > 0,
+            "prior must be above 0": self.prior > 0,
+            "sigma must be 0 or more": self.sigma >= 0,
+            "injury_cap must be from 0 to 1": 0 <= self.injury_cap <= 1,
+        }
+        broken = [rule for rule, ok in rules.items() if not ok]
+        if broken:
+            raise ValueError("; ".join(broken))
+
 
 @dataclass(frozen=True)
 class Ratings:
@@ -34,7 +48,7 @@ class Ratings:
 
 
 def load_settings(path) -> Settings:
-    """Raises TypeError on a key that is not a setting."""
+    """Raises TypeError on an unknown key and ValueError on an impossible value."""
     return Settings(**json.loads(Path(path).read_text(encoding="utf-8")))
 
 
@@ -68,8 +82,7 @@ def fit(matches, s: Settings, as_of: datetime) -> Ratings:
                 + np.bincount(away, w * at_away, len(clubs)))
 
     def shrunk(actual, expected):
-        total = expected + s.prior  # 0 only for a club without games when prior is 0
-        return np.divide(actual + s.prior, total, out=np.ones(len(clubs)), where=total > 0)
+        return (actual + s.prior) / (expected + s.prior)
 
     scored, conceded = per_club(home_goals, away_goals), per_club(away_goals, home_goals)
     attack, defence = np.ones(len(clubs)), np.ones(len(clubs))

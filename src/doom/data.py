@@ -11,7 +11,7 @@ import os
 import re
 import urllib.request
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -19,6 +19,7 @@ import numpy as np
 
 FPL_URL = "https://fantasy.premierleague.com/api/"
 FD_URL = "https://www.football-data.co.uk/mmz4281/{code}/E0.csv"
+DOUBT_LASTS = timedelta(days=10)  # when no return date is given
 CACHE = Path(__file__).resolve().parents[2] / "cache"
 UK = ZoneInfo("Europe/London")
 
@@ -85,11 +86,12 @@ def parse_fpl(bootstrap: dict, fixtures: list,
         if p["status"] not in ("i", "s", "d", "n") or not p["minutes"] or not played[club]:
             continue
         share = p["minutes"] / (played[club] * 90 * 11)
+        until = _return_date(p["news"], today)
         if p["status"] == "d":
             chance = p["chance_of_playing_next_round"]
             share *= 1 - (50 if chance is None else chance) / 100
-        absences.append(Absence(club, p["web_name"], share,
-                                _return_date(p["news"], today), p["news"]))
+            until = until or today + DOUBT_LASTS
+        absences.append(Absence(club, p["web_name"], share, until, p["news"]))
     return matches, absences
 
 

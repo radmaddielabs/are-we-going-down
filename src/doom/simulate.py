@@ -74,6 +74,8 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
     if as_of is None:
         as_of = max((m.kickoff for m in matches if m.hg is not None and m.kickoff), default=None)
     standings = {name: row for name, *row in table(matches, deductions)}
+    if club not in standings:
+        raise ValueError(f"unknown club: {club!r}")
     clubs = sorted(standings)
     index = {name: i for i, name in enumerate(clubs)}
 
