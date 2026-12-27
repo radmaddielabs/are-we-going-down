@@ -1,0 +1,228 @@
+import json
+from datetime import datetime, timedelta, timezone
+from itertools import permutations
+from pathlib import Path
+
+import pytest
+
+from doom import build, data, mood
+from doom.data import Match
+
+START = datetime(2026, 8, 15, 15, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 27, 12, tzinfo=timezone.utc)
+LATER = NOW + timedelta(days=1)
+CLUBS = ["Everton", "A", "B", "C", "D", "E"]
+
+
+def season(played=18, everton_goals=1):
+    """Six clubs, 30 games. Everton score `everton_goals` in each game they have played."""
+    games = []
+    for i, (h, a) in enumerate(permutations(CLUBS, 2)):
+        score = (None, None)
+        if i < played:
+            score = (everton_goals if h == "Everton" else 1, everton_goals if a == "Everton" else 1)
+        games.append(Match(h, a, START + timedelta(days=i * 5), *score))
+    return games
+
+
+def fetch():
+    return season(), []
+
+
+def gloomy(gloom=82):
+    return lambda: {"gloom": gloom, "face": mood.face_for(gloom), "reason": "Boos.", "links": []}
+
+
+def fail():
+    raise OSError("feed is down")
+
+
+def saved(out, name="latest"):
+    return json.loads((out / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_saves_both_sections(tmp_path):
+    out = tmp_path / "site/data"  # made on the first run
+    doc = build.update(out, fetch, gloomy(), NOW)
+    assert saved(out) == doc
+    assert list(doc) == ["season", "number", "mood"]
+    assert doc["season"] == "2026-27"
+    assert set(doc["number"]) == {"as_of", "pct", "display", "verdict", "position", "points",
+                                  "gap", "settled", "final", "reasons"}
+    assert doc["number"]["as_of"] == doc["mood"]["as_of"] == "2026-12-27T12:00:00+00:00"
+    assert doc["number"]["final"] is False
+    assert len(doc["number"]["reasons"]) == 4
+    assert set(doc["mood"]) == {"as_of", "gloom", "face", "reason", "links"}
+    assert saved(out, "history") == [{"date": "2026-12-27", "pct": doc["number"]["pct"],
+                                      "gloom": 82, "face": "miserable"}]
+    assert sorted(p.name for p in out.iterdir()) == ["history.json", "latest.json"]
+
+
+def test_mood_cannot_change_number(tmp_path):
+    calm = build.update(tmp_path / "a", fetch, gloomy(0), NOW)
+    doomed = build.update(tmp_path / "b", fetch, gloomy(100), NOW)
+    assert calm["number"] == doomed["number"]
+    assert calm["mood"] != doomed["mood"]
+
+
+def test_football_failure_keeps_old_number_and_date(tmp_path, capsys):
+    old = build.update(tmp_path, fetch, gloomy(82), NOW)
+    new = build.update(tmp_path, fail, gloomy(10), LATER)
+    assert new["number"] == old["number"]
+    assert new["mood"]["gloom"] == 10
+    assert saved(tmp_path) == new
+    assert "feed is down" in capsys.readouterr().err
+
+
+def test_news_failure_keeps_old_mood_and_date(tmp_path):
+    old = build.update(tmp_path, fetch, gloomy(), NOW)
+    for broken in (fail, lambda: None):
+        new = build.update(tmp_path, fetch, broken, LATER)
+        assert new["mood"] == old["mood"]
+        assert new["number"]["as_of"] == LATER.isoformat()
+
+
+def test_none_skips_a_part(tmp_path):
+    first = build.update(tmp_path, fetch, None, NOW)
+    assert first["mood"] is None
+    assert saved(tmp_path, "history")[0] | {"pct": 0} == {
+        "date": "2026-12-27", "pct": 0, "gloom": None, "face": None}
+    second = build.update(tmp_path, None, gloomy(), NOW)
+    assert second["number"] == first["number"]
+    assert saved(tmp_path, "history")[0]["gloom"] == 82
+
+
+def test_history_waits_for_a_number(tmp_path):
+    doc = build.update(tmp_path, None, gloomy(), NOW)
+    assert doc["number"] is None
+    assert not (tmp_path / "history.json").exists()
+
+
+def test_history_never_dates_old_values_as_today(tmp_path):
+    build.update(tmp_path, fetch, gloomy(), NOW)
+    build.update(tmp_path, fail, gloomy(), LATER)
+    assert [day["date"] for day in saved(tmp_path, "history")] == ["2026-12-27"]
+    build.update(tmp_path, fetch, fail, LATER + timedelta(days=1))
+    assert saved(tmp_path, "history")[-1]["date"] == "2026-12-29"
+    assert saved(tmp_path, "history")[-1]["face"] is None
+
+
+def test_same_day_rerun_replaces_history(tmp_path):
+    build.update(tmp_path, fetch, gloomy(82), NOW - timedelta(days=1))
+    build.update(tmp_path, fetch, gloomy(82), NOW)
+    build.update(tmp_path, fetch, gloomy(10), NOW + timedelta(hours=11))
+    assert [(d["date"], d["gloom"]) for d in saved(tmp_path, "history")] == [
+        ("2026-12-26", 82), ("2026-12-27", 10)]
+
+
+def test_history_uses_the_uk_date(tmp_path):
+    build.update(tmp_path, fetch, None, datetime(2026, 10, 1, 23, 15, tzinfo=timezone.utc))
+    assert saved(tmp_path, "history")[0]["date"] == "2026-10-02"
+
+
+@pytest.mark.parametrize("text", ["{oops", "", "[]", '{"number": 5}', "\udcff"])
+def test_corrupt_latest_is_treated_as_missing(tmp_path, capsys, text):
+    path = tmp_path / "latest.json"
+    path.write_bytes(text.encode("utf-8", "surrogateescape"))
+    doc = build.update(tmp_path, fetch, None, NOW)
+    assert doc["mood"] is None
+    assert saved(tmp_path) == doc
+    assert "latest.json" in capsys.readouterr().err
+
+
+def test_total_failure_writes_nothing(tmp_path):
+    build.update(tmp_path, fail, fail, NOW)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_interrupted_write_leaves_the_old_file(tmp_path, monkeypatch):
+    old = build.update(tmp_path, fetch, None, NOW)
+
+    def crash(*args):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(build.os, "replace", crash)
+    with pytest.raises(KeyboardInterrupt):
+        build.update(tmp_path, fetch, None, LATER)
+    assert saved(tmp_path) == old
+
+
+@pytest.mark.parametrize("goals, settled, pct, display, verdict", [
+    (3, "safe", 0, "0%", "Safe!"), (0, "down", 100, "100%", "Down."),
+])
+def test_finished_season_is_settled_by_position_then_frozen(
+        tmp_path, goals, settled, pct, display, verdict):
+    done = build.update(tmp_path, lambda: (season(30, goals), []), gloomy(), NOW)
+    number = done["number"]
+    assert (number["settled"], number["pct"], number["display"], number["verdict"],
+            number["final"]) == (settled, pct, display, verdict, True)
+    before = {p.name: p.read_bytes() for p in tmp_path.iterdir()}
+
+    def never():
+        raise AssertionError("the season is over")
+    assert build.update(tmp_path, never, never, LATER) == done
+    assert {p.name: p.read_bytes() for p in tmp_path.iterdir()} == before
+
+
+def test_level_on_points_at_the_end_is_settled_by_the_table(tmp_path):
+    # Every game drawn: only the table's order separates them, and Everton sort last
+    number = build.update(tmp_path, lambda: (season(30), []), None, NOW)["number"]
+    assert (number["position"], number["settled"], number["display"]) == (6, "down", "100%")
+    assert [reason["delta"] for reason in number["reasons"]] == [0, 0, 0, 0]
+
+
+@pytest.mark.parametrize("pct, text", [
+    (0, "<1%"), (0.99, "<1%"), (1, "1%"), (13.4, "13%"), (98.7, "99%"), (99, "99%"),
+    (99.01, ">99%"), (100, ">99%"),
+])
+def test_display_under_one_and_over_ninety_nine(pct, text):
+    assert build.display(pct, None) == text
+
+
+def test_settled_shows_zero_or_hundred():
+    assert build.display(0, "safe") == "0%"
+    assert build.display(100, "down") == "100%"
+
+
+@pytest.mark.parametrize("pct, text", [
+    (0, "Nah."), (4.9, "Nah."), (5, "Probably not."), (19.9, "Probably not."),
+    (20, "Getting twitchy."), (40, "Coin flip."), (60, "Looking grim."), (80, "Oh dear."),
+    (100, "Oh dear."),
+])
+def test_verdicts(pct, text):
+    assert build.verdict(pct, None) == text
+
+
+def run(monkeypatch, out, part, fetched=fetch):
+    monkeypatch.setattr(build, "OUT", out)
+    monkeypatch.setattr(build.data, "fetch_current", fetched)
+    return build.main([part])
+
+
+def test_command_line_number(tmp_path, monkeypatch):
+    assert run(monkeypatch, tmp_path, "number") == 0
+    assert saved(tmp_path)["mood"] is None
+    before = saved(tmp_path)
+    assert run(monkeypatch, tmp_path, "number", fail) == 1
+    assert saved(tmp_path) == before
+
+
+def test_no_key_keeps_the_mood_and_exits_non_zero(tmp_path, monkeypatch, capsys):
+    old = build.update(tmp_path, fetch, gloomy(), NOW)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")  # what GitHub passes for a missing secret
+    assert run(monkeypatch, tmp_path, "mood") == 1
+    assert saved(tmp_path) == old
+    assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_finished_season_exits_zero_even_without_a_key(tmp_path, monkeypatch):
+    build.update(tmp_path, lambda: (season(30), []), None, NOW)
+    assert run(monkeypatch, tmp_path, "mood") == 0
+    assert run(monkeypatch, tmp_path, "number", fail) == 0
+
+
+def test_workflow_checks_every_feed_and_guards_the_key():
+    text = (Path(__file__).parents[1] / ".github/workflows/update.yml").read_text()
+    for url in [data.FPL_URL, "football-data.co.uk/mmz4281/", *mood.FEEDS]:
+        assert url in text
+    assert "pull_request" not in text
+    assert text.count("secrets.") == 1

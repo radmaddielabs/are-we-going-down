@@ -1,0 +1,37 @@
+{
+ "season": "2026-27",
+ "number": {
+  "as_of": "2026-12-27T15:56:41+00:00",
+  "pct": 9.555,
+  "display": "10%",
+  "verdict": "Probably not.",
+  "position": 14,
+  "points": 18,
+  "gap": 5,
+  "settled": null,
+  "final": false,
+  "reasons": [
+   {
+    "id": "form",
+    "delta": -0.4,
+    "text": "Seven without a win."
+   },
+   {
+    "id": "fixtures",
+    "delta": 0.2,
+    "text": "Man City at home next, then Leeds away."
+   },
+   {
+    "id": "injuries",
+    "delta": -1.5,
+    "text": "Out or doubtful: Grealish and Nørgaard (estimate)"
+   },
+   {
+    "id": "rivals",
+    "delta": -12.6,
+    "text": "Fifteen clubs within ten points of us, eight of them rated below average."
+   }
+  ]
+ },
+ "mood": null
+}

@@ -1,0 +1,109 @@
+name: Daily update
+
+# Only these two triggers. Neither runs for a pull request, and secrets are not
+# copied to forks, so nobody outside the repo can get code near the Claude key.
+on:
+  workflow_dispatch:
+  schedule:  # UTC: an hour later on the clock in British summer time
+    - cron: "30 6 * * *"
+    - cron: "15 23 * * *"
+
+permissions: {}
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write  # to commit site/data
+    outputs:
+      mood: ${{ steps.mood.outcome }}
+      number: ${{ steps.number.outcome }}
+    steps:
+      - name: Can GitHub reach every feed?
+        run: |
+          year=$(date +%Y)
+          if [ "$(date +%-m)" -lt 7 ]; then year=$((year - 1)); fi
+          season=$(printf '%02d%02d' $((year % 100)) $(((year + 1) % 100)))
+          for url in \
+            https://fantasy.premierleague.com/api/bootstrap-static/ \
+            https://fantasy.premierleague.com/api/fixtures/ \
+            "https://www.football-data.co.uk/mmz4281/$season/E0.csv" \
+            https://feeds.bbci.co.uk/sport/football/teams/everton/rss.xml \
+            https://www.theguardian.com/football/everton/rss \
+            https://www.grandoldteam.com/feed/ \
+            https://royalbluemersey.sbnation.com/rss/index.xml
+          do
+            status=$(curl -sSL -m 20 -A are-we-going-down/1.0 -o /dev/null -w '%{http_code}' "$url") || true
+            echo "$status $url"
+          done
+
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+
+      # Mood first: saving the final number ends all updates, and the last face
+      # should be the one from after the last game.
+      - name: Update the mood
+        id: mood
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m doom.build mood
+
+      - name: Update the number
+        id: number
+        continue-on-error: true
+        run: python -m doom.build number
+
+      - name: Save the data
+        run: |
+          git add site/data
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: daily update"
+          git pull --rebase
+          git push
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
+
+  # Last, so that a failed update is loud but never blocks the page
+  report:
+    needs: [update, deploy]
+    if: ${{ !cancelled() && needs.update.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "Mood: $MOOD. Number: $NUMBER."
+          [ "$MOOD" = success ] && [ "$NUMBER" = success ]
+        env:
+          MOOD: ${{ needs.update.outputs.mood }}
+          NUMBER: ${{ needs.update.outputs.number }}
