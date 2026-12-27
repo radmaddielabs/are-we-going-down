@@ -1,0 +1,114 @@
+{
+ "teams": [
+  {
+   "id": 1,
+   "name": "Arsenal"
+  },
+  {
+   "id": 2,
+   "name": "Aston Villa"
+  },
+  {
+   "id": 4,
+   "name": "Brentford"
+  },
+  {
+   "id": 6,
+   "name": "Chelsea"
+  },
+  {
+   "id": 7,
+   "name": "Coventry City"
+  },
+  {
+   "id": 8,
+   "name": "Crystal Palace"
+  },
+  {
+   "id": 9,
+   "name": "Everton"
+  },
+  {
+   "id": 11,
+   "name": "Hull City"
+  },
+  {
+   "id": 13,
+   "name": "Leeds"
+  },
+  {
+   "id": 16,
+   "name": "Man Utd"
+  },
+  {
+   "id": 19,
+   "name": "Spurs"
+  }
+ ],
+ "elements": [
+  {
+   "web_name": "Nørgaard",
+   "team": 9,
+   "status": "i",
+   "chance_of_playing_next_round": 0,
+   "minutes": 10,
+   "news": "Achilles injury - Unknown return date"
+  },
+  {
+   "web_name": "Patterson",
+   "team": 9,
+   "status": "u",
+   "chance_of_playing_next_round": 0,
+   "minutes": 0,
+   "news": "Has joined Torino permanently"
+  },
+  {
+   "web_name": "Grealish",
+   "team": 9,
+   "status": "n",
+   "chance_of_playing_next_round": 0,
+   "minutes": 814,
+   "news": "Ineligible to face parent club - Expected back 1 Jan"
+  },
+  {
+   "web_name": "Beto",
+   "team": 9,
+   "status": "u",
+   "chance_of_playing_next_round": 0,
+   "minutes": 31,
+   "news": "Has joined Fiorentina permanently"
+  },
+  {
+   "web_name": "Johnson",
+   "team": 9,
+   "status": "a",
+   "chance_of_playing_next_round": null,
+   "minutes": 444,
+   "news": ""
+  },
+  {
+   "web_name": "Gomes",
+   "team": 2,
+   "status": "s",
+   "chance_of_playing_next_round": 0,
+   "minutes": 748,
+   "news": "Suspended until 2 Jan"
+  },
+  {
+   "web_name": "Alysson",
+   "team": 2,
+   "status": "d",
+   "chance_of_playing_next_round": 75,
+   "minutes": 663,
+   "news": "Unspecified injury - 75% chance of playing"
+  },
+  {
+   "web_name": "Onana",
+   "team": 2,
+   "status": "i",
+   "chance_of_playing_next_round": 0,
+   "minutes": 0,
+   "news": "Knee injury - Unknown return date"
+  }
+ ]
+}
