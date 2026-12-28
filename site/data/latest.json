@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-27T17:21:56+00:00",
-  "pct": 8.53,
+  "as_of": "2026-12-28T02:07:35+00:00",
+  "pct": 9.315,
   "display": "9%",
   "verdict": "Probably not.",
   "position": 14,
@@ -15,64 +15,64 @@
     "id": "form",
     "delta": -0.4,
     "text": "Seven league games without a win, but it's barely changed how we're rated.",
-    "without": "9%"
+    "without": "10%"
    },
    {
     "id": "fixtures",
-    "delta": -0.1,
+    "delta": 0.4,
     "text": "Man City at home next in the league, then Leeds away.",
     "without": "9%"
    },
    {
     "id": "injuries",
-    "delta": -1.5,
+    "delta": -1.2,
     "text": "Out or doubtful: Grealish and Nørgaard, but other clubs are missing more (estimate)",
-    "without": "10%"
+    "without": "11%"
    },
    {
     "id": "rivals",
-    "delta": -12.6,
+    "delta": -12.9,
     "text": "The weakest near us: Hull, Ipswich and Coventry.",
-    "without": "21%"
+    "without": "22%"
    }
   ],
   "next": {
    "club": "Man City",
    "home": true,
    "kickoff": "2026-12-29T20:15:00+00:00",
-   "win": "4%",
-   "draw": "8%",
-   "lose": "10%"
+   "win": "5%",
+   "draw": "9%",
+   "lose": "11%"
   },
   "drop": [
    {
     "club": "Ipswich",
     "points": 13,
-    "display": "81%",
+    "display": "82%",
     "us": false
    },
    {
     "club": "Coventry",
     "points": 16,
-    "display": "64%",
+    "display": "65%",
     "us": false
    },
    {
     "club": "Crystal Palace",
-    "points": 12,
-    "display": "59%",
+    "points": 13,
+    "display": "58%",
     "us": false
    },
    {
     "club": "Fulham",
     "points": 13,
-    "display": "38%",
+    "display": "39%",
     "us": false
    },
    {
     "club": "Sunderland",
     "points": 17,
-    "display": "22%",
+    "display": "23%",
     "us": false
    },
    {
@@ -84,20 +84,15 @@
   ]
  },
  "mood": {
-  "as_of": "2026-12-27T17:21:52+00:00",
-  "gloom": 84,
+  "as_of": "2026-12-28T02:07:29+00:00",
+  "gloom": 82,
   "face": "miserable",
-  "reason": "Seven league games without a win, boos at the final whistle and loud calls for Moyes to go have left fans deeply unhappy. Even the club's own supporters are turning on the manager after a home defeat to Sunderland.",
+  "reason": "A seventh straight league game without a win, a booed home defeat to Sunderland and calls for David Moyes to go have left fans deeply downbeat, with some supporters even joining in the taunts.",
   "links": [
    {
-    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
-    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
+    "title": "David Moyes Questions Everton Fans’ Boos But Admits He Might Have Left Early Himself",
+    "url": "https://www.grandoldteam.com/2026/12/27/david-moyes-everton-fans-boos-sunderland/",
     "source": "Grand Old Team"
-   },
-   {
-    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
-    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
-    "source": "The Guardian"
    },
    {
     "title": "Everton are spiraling again – but will wantaway owners TFG do anything about it?",
@@ -105,9 +100,14 @@
     "source": "Royal Blue Mersey"
    },
    {
-    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "I’ll Always Have Time For David Moyes. Everton Should Sack Him.",
+    "url": "https://www.grandoldteam.com/2026/12/26/why-everton-should-sack-david-moyes/",
+    "source": "Grand Old Team"
+   },
+   {
+    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
+    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
+    "source": "The Guardian"
    }
   ]
  }
