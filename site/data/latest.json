@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-28T02:07:35+00:00",
-  "pct": 9.315,
+  "as_of": "2026-12-28T17:00:56+00:00",
+  "pct": 9.35,
   "display": "9%",
   "verdict": "Probably not.",
   "position": 14,
@@ -84,30 +84,30 @@
   ]
  },
  "mood": {
-  "as_of": "2026-12-28T02:07:29+00:00",
-  "gloom": 82,
-  "face": "miserable",
-  "reason": "A seventh straight league game without a win, a booed home defeat to Sunderland and calls for David Moyes to go have left fans deeply downbeat, with some supporters even joining in the taunts.",
+  "as_of": "2026-12-28T17:00:52+00:00",
+  "gloom": 88,
+  "face": "meltdown",
+  "reason": "Seven league games without a win, boos at full time and fans chanting for the manager's sacking have left the mood at Everton close to meltdown. Talk of replacing David Moyes is everywhere.",
   "links": [
    {
-    "title": "David Moyes Questions Everton Fans’ Boos But Admits He Might Have Left Early Himself",
-    "url": "https://www.grandoldteam.com/2026/12/27/david-moyes-everton-fans-boos-sunderland/",
+    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
+   },
+   {
+    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
+    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
+    "source": "The Guardian"
+   },
+   {
+    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
+    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
     "source": "Grand Old Team"
    },
    {
     "title": "Everton are spiraling again – but will wantaway owners TFG do anything about it?",
     "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85820/everton-are-spiraling-again-but-will-wantaway-owners-tfg-do-anything-about-it",
     "source": "Royal Blue Mersey"
-   },
-   {
-    "title": "I’ll Always Have Time For David Moyes. Everton Should Sack Him.",
-    "url": "https://www.grandoldteam.com/2026/12/26/why-everton-should-sack-david-moyes/",
-    "source": "Grand Old Team"
-   },
-   {
-    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
-    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
-    "source": "The Guardian"
    }
   ]
  }
