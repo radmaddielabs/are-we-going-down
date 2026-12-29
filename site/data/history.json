@@ -12,5 +12,12 @@
   "display": "9%",
   "gloom": 88,
   "face": "meltdown"
+ },
+ {
+  "date": "2026-12-29",
+  "pct": 7.92,
+  "display": "8%",
+  "gloom": 85,
+  "face": "miserable"
  }
 ]
