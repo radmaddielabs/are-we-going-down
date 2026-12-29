@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-29T04:13:15+00:00",
-  "pct": 7.92,
+  "as_of": "2026-12-29T15:17:00+00:00",
+  "pct": 7.885,
   "display": "8%",
   "verdict": "Probably not.",
   "position": 14,
@@ -31,7 +31,7 @@
    },
    {
     "id": "rivals",
-    "delta": -12.5,
+    "delta": -12.4,
     "text": "The weakest near us: Hull, Coventry and Ipswich.",
     "without": "20%"
    }
@@ -84,29 +84,29 @@
   ]
  },
  "mood": {
-  "as_of": "2026-12-29T04:13:11+00:00",
-  "gloom": 85,
+  "as_of": "2026-12-29T15:16:55+00:00",
+  "gloom": 84,
   "face": "miserable",
-  "reason": "Everton have gone seven league games without a win and were booed off after a home defeat to Sunderland, with fans openly calling for Moyes to go. The mood is grim and tense.",
+  "reason": "Seven league games without a win, boos at Hill Dickinson after a 2-0 home defeat to Sunderland, and growing calls for Moyes to go have left fans deeply miserable. Light relief is scarce.",
   "links": [
-   {
-    "title": "Everton are spiraling again – but will wantaway owners TFG do anything about it?",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85820/everton-are-spiraling-again-but-will-wantaway-owners-tfg-do-anything-about-it",
-    "source": "Royal Blue Mersey"
-   },
    {
     "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
     "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
     "source": "The Guardian"
    },
    {
-    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
-    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
-    "source": "Grand Old Team"
+    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
    },
    {
-    "title": "I’ll Always Have Time For David Moyes. Everton Should Sack Him.",
-    "url": "https://www.grandoldteam.com/2026/12/26/why-everton-should-sack-david-moyes/",
+    "title": "Everton 0-2 Sunderland: Final | Bad goes to worse",
+    "url": "https://royalbluemersey.sbnation.com/everton-gamethread-live-blog/85743/everton-0-2-sunderland-angulo-sadiki-goals-highlights-live-streams-how-to-watch-online",
+    "source": "Royal Blue Mersey"
+   },
+   {
+    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
+    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
     "source": "Grand Old Team"
    }
   ]
