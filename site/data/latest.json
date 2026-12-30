@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-30T13:45:42+00:00",
+  "as_of": "2026-12-30T14:35:22+00:00",
   "pct": 6.645,
   "display": "7%",
   "verdict": "Probably not.",
@@ -156,11 +156,21 @@
   }
  },
  "mood": {
-  "as_of": "2026-12-30T13:45:36+00:00",
-  "gloom": 66,
+  "as_of": "2026-12-30T14:35:16+00:00",
+  "gloom": 62,
   "face": "worried",
-  "reason": "Fans are frustrated after a run of poor results, with a much-improved goalless draw with Manchester City offering some relief. Talk of the owners, the manager's future and a squad short on numbers keeps the mood uneasy.",
+  "reason": "A heavy Boxing Day defeat to Sunderland left supporters booing, and while a stubborn goalless draw with City brought some relief, worries about the owners and the manager keep unease high.",
   "links": [
+   {
+    "title": "Everton vs Man City: Match Preview| Toffees seek to halt downward slide",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85842/everton-vs-manchester-city-match-preview-toffees-seek-to-halt-downward-slide-moyes",
+    "source": "Royal Blue Mersey"
+   },
+   {
+    "title": "Everton 0-0 Manchester City: Post-Match Reaction| Blues nullify City threat to get point",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85857/everton-0-0-manchester-city-post-match-reaction-blues-nullify-city-threat-to-get-point",
+    "source": "Royal Blue Mersey"
+   },
    {
     "title": "'We'd been crying out for that' - Everton fan on City draw",
     "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
@@ -170,16 +180,6 @@
     "title": "Everton owners at heart of crisis - but Moyes must also take blame",
     "url": "https://www.bbc.co.uk/sport/football/articles/c6jrr8v1y9e5o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
-   },
-   {
-    "title": "Why does everything at Everton feel so… flat?",
-    "url": "https://www.bbc.co.uk/sport/videos/cqn88xd9ydglo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
-   },
-   {
-    "title": "Why I’d Stick With David Moyes Until The Summer",
-    "url": "https://www.grandoldteam.com/2026/12/27/why-everton-should-keep-david-moyes-until-summer/",
-    "source": "Grand Old Team"
    }
   ]
  }
