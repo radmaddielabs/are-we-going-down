@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-30T22:37:52+00:00",
+  "as_of": "2026-12-30T23:32:48+00:00",
   "pct": 5.6,
   "display": "6%",
   "verdict": "Probably not.",
@@ -32,7 +32,7 @@
    {
     "id": "rivals",
     "delta": -10.7,
-    "text": "The weakest near us: Hull, Coventry and Ipswich.",
+    "text": "The lowest rated near us: Hull, Coventry and Ipswich.",
     "without": "16%"
    }
   ],
@@ -96,7 +96,7 @@
     0.0536,
     0.0783,
     0.1202,
-    0.1523,
+    0.1522,
     0.1651,
     0.1381,
     0.1059,
@@ -156,15 +156,15 @@
   }
  },
  "mood": {
-  "as_of": "2026-12-30T22:37:46+00:00",
-  "gloom": 52,
-  "face": "twitchy",
-  "reason": "Fans are relieved by a much-improved goalless draw with City after a rough run, but the Sunderland defeat, the boos and criticism of the owners keep nerves jangling.",
+  "as_of": "2026-12-30T23:32:42+00:00",
+  "gloom": 60,
+  "face": "worried",
+  "reason": "Fans are relieved by a much-improved goalless draw with Manchester City, but the mood stays tense after a run of poor results and a Sunderland defeat that drew boos. Frustration with the owners and manager still hangs over the club.",
   "links": [
    {
-    "title": "Everton 0-0 Manchester City: Post-Match Reaction| Blues nullify City threat to get point",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85857/everton-0-0-manchester-city-post-match-reaction-blues-nullify-city-threat-to-get-point",
-    "source": "Royal Blue Mersey"
+    "title": "'We'd been crying out for that' - Everton fan on City draw",
+    "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
    },
    {
     "title": "Manchester City drop Donnarumma then two points at improved Everton",
