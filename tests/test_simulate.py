@@ -6,7 +6,7 @@ import pytest
 
 from doom.data import Absence, Match
 from doom.model import Ratings, Settings
-from doom.simulate import relegation_odds, simulate, table
+from doom.simulate import finish_range, play_out, relegation_odds, simulate, table
 
 START = datetime(2026, 8, 15, 15, tzinfo=timezone.utc)
 CLUBS = ["Everton"] + [f"Club{i:02d}" for i in range(1, 20)]
@@ -222,3 +222,30 @@ def test_what_if_fixes_one_game_and_nothing_else():
 def test_outcome_carries_every_clubs_odds():
     ms, r = season(190), spread()
     assert simulate(ms, r, S, (), {}, n=2000, seed=5).odds == odds(ms, r, n=2000, seed=5)
+
+
+def test_finishes_agree_with_the_relegation_odds():
+    ms, r = season(190), spread()
+    seen = play_out(ms, r, S, (), {}, 4000, 1)
+    assert seen.odds == odds(ms, r)
+    for club, shares in seen.finishes.items():
+        assert len(shares) == 20 and sum(shares) == pytest.approx(1)
+        assert sum(shares[-3:]) == pytest.approx(seen.odds[club])
+    for place in zip(*seen.finishes.values()):
+        assert sum(place) == pytest.approx(1)  # one club in each place
+
+
+def test_watching_games_changes_nothing_else():
+    ms, r = season(190), spread()
+    game = next(m for m in ms if m.hg is None and m.home == "Club01" and m.away == "Club19")
+    plain = simulate(ms, r, S, (), {}, n=2000, seed=5)
+    watched = simulate(ms, r, S, (), {}, n=2000, seed=5, watch=[game])
+    assert (watched.pct, watched.odds, watched.finish) == (plain.pct, plain.odds, plain.finish)
+    assert plain.results == {} and list(watched.results) == [game]
+    win, draw, lose = watched.results[game]
+    assert win > lose and win + draw + lose == pytest.approx(1)
+
+
+def test_finish_range():
+    assert finish_range([0.05, 0.05, 0.3, 0.2, 0.3, 0.1]) == (4, 2, 5)
+    assert finish_range([0, 1, 0]) == (2, 2, 2)

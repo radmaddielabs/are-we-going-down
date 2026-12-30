@@ -1,10 +1,11 @@
-"""Play out the rest of the season many times and count relegations."""
+"""Play out the rest of the season many times and count where clubs finish."""
 
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 import numpy as np
 
+from doom.data import Match
 from doom.model import Ratings, Settings, rates, rest_days
 
 RELEGATED = 3
@@ -20,6 +21,15 @@ class Outcome:
     gap: int  # points above 18th; if in the bottom three, above (so minus) 17th
     settled: str | None  # "safe" | "down"
     odds: dict[str, float] = field(default_factory=dict)  # every club's, as a fraction
+    finish: tuple[float, ...] = ()  # the club's share of seasons in each place, 1st first
+    results: dict = field(default_factory=dict)  # as Seasons.results
+
+
+@dataclass(frozen=True)
+class Seasons:
+    odds: dict[str, float]  # as relegation_odds returns
+    finishes: dict[str, tuple[float, ...]]  # club -> share of seasons in each place, 1st first
+    results: dict[Match, tuple[float, float, float]]  # watched game -> home win, draw, away win
 
 
 def table(matches, deductions: dict[str, int]) -> list[tuple[str, int, int, int]]:
@@ -59,12 +69,11 @@ def _poisson(rate: np.ndarray, u: np.ndarray) -> np.ndarray:
     return goals
 
 
-def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions,
-                    n: int, seed: int, as_of: datetime | None = None,
-                    neutral_opponents: bool = False, average_rivals: bool = False,
-                    club: str = "Everton",
-                    what_if: dict | None = None) -> dict[str, float]:
-    """Each club's chance of finishing in the bottom three, as a fraction.
+def play_out(matches, ratings: Ratings, s: Settings, absences, deductions,
+             n: int, seed: int, as_of: datetime | None = None,
+             neutral_opponents: bool = False, average_rivals: bool = False,
+             club: str = "Everton", what_if: dict | None = None, watch=()) -> Seasons:
+    """Where each club finishes over `n` seasons, and how the `watch` games go.
 
     `neutral_opponents` rates `club`'s remaining opponents as average, in those
     games only. `average_rivals` rates every other club now within 10 points as
@@ -96,6 +105,7 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
         np.repeat(np.array([[standings[name][k]] for name in clubs], dtype=float), n, axis=1)
         for k in range(3))
 
+    watch, results = set(watch), {}
     for m, rest in zip(matches, rest_days(matches)):
         if m.hg is not None:
             continue
@@ -107,6 +117,8 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
         ag = _poisson(away_rate * np.exp(attack[a] + defence[h]), u_away)
         if what_if and m in what_if:
             hg[:], ag[:] = what_if[m]
+        if m in watch:
+            results[m] = tuple(float(np.count_nonzero(x)) / n for x in (hg > ag, hg == ag, hg < ag))
         points[h] += 3 * (hg > ag) + (hg == ag)
         points[a] += 3 * (ag > hg) + (hg == ag)
         difference[h] += hg - ag
@@ -116,9 +128,30 @@ def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions
 
     # One sortable number: each part is too small to outweigh the one before it
     score = points * 1e6 + difference * 1e3 + scored + tie_rng.random(scored.shape)
-    down = np.argpartition(score, RELEGATED - 1, axis=0)[:RELEGATED]
-    counts = np.bincount(down.ravel(), minlength=len(clubs))
-    return {name: float(counts[i] / n) for name, i in index.items()}
+    order = np.argsort(score, axis=0)[::-1]  # club in each place, 1st first
+    places = len(clubs)
+    counts = np.bincount((order * places + np.arange(places)[:, None]).ravel(),
+                         minlength=places * places).reshape(places, places)
+    down = counts[:, -RELEGATED:].sum(axis=1)  # whole seasons, divided once
+    return Seasons({name: float(down[i]) / n for name, i in index.items()},
+                   {name: tuple((counts[i] / n).tolist()) for name, i in index.items()},
+                   results)
+
+
+def relegation_odds(matches, ratings: Ratings, s: Settings, absences, deductions,
+                    n: int, seed: int, as_of: datetime | None = None,
+                    neutral_opponents: bool = False, average_rivals: bool = False,
+                    club: str = "Everton",
+                    what_if: dict | None = None) -> dict[str, float]:
+    """Each club's chance of finishing in the bottom three, as a fraction. See `play_out`."""
+    return play_out(matches, ratings, s, absences, deductions, n, seed, as_of,
+                    neutral_opponents, average_rivals, club, what_if).odds
+
+
+def finish_range(shares) -> tuple[int, int, int]:
+    """(middle, low, high): the median place and the 10th and 90th percentiles."""
+    total = np.cumsum(shares)
+    return tuple(int(np.argmax(total >= q - 1e-9)) + 1 for q in (0.5, 0.1, 0.9))
 
 
 def settled_for(matches, standings, club: str) -> str | None:
@@ -140,14 +173,16 @@ def settled_for(matches, standings, club: str) -> str | None:
 def simulate(matches, ratings: Ratings, s: Settings, absences, deductions,
              club: str = "Everton", n: int = 20000, seed: int = 1,
              neutral_opponents: bool = False, average_rivals: bool = False, *,
-             as_of: datetime | None = None) -> Outcome:
-    """`club`'s place in the table now, and its chance of going down."""
-    odds = relegation_odds(matches, ratings, s, absences, deductions, n, seed, as_of,
-                           neutral_opponents, average_rivals, club)
+             as_of: datetime | None = None, watch=()) -> Outcome:
+    """`club`'s place in the table now, its chance of going down and where it may finish."""
+    seen = play_out(matches, ratings, s, absences, deductions, n, seed, as_of,
+                    neutral_opponents, average_rivals, club, watch=watch)
+    odds = seen.odds
     standings = table(matches, deductions)
     position = [row[0] for row in standings].index(club) + 1
     points = standings[position - 1][1]
     in_drop = position > len(standings) - RELEGATED
     line = standings[-RELEGATED - 1 if in_drop else -RELEGATED][1]
     return Outcome(100 * odds[club], position, points, points - line,
-                   settled_for(matches, standings, club), odds)
+                   settled_for(matches, standings, club), odds,
+                   seen.finishes[club], seen.results)
