@@ -29,7 +29,8 @@ class Outcome:
 class Seasons:
     odds: dict[str, float]  # as relegation_odds returns
     finishes: dict[str, tuple[float, ...]]  # club -> share of seasons in each place, 1st first
-    results: dict[Match, tuple[float, float, float]]  # watched game -> home win, draw, away win
+    # Watched game -> home win, draw, away win. Leaves out any already played or not in the season.
+    results: dict[Match, tuple[float, float, float]]
 
 
 def table(matches, deductions: dict[str, int]) -> list[tuple[str, int, int, int]]:

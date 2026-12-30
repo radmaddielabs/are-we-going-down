@@ -154,10 +154,10 @@ there is less evidence here than the counts suggest.
 
 ## Finishing places
 
-We also checked where we say each club will finish. For every club we give a middle guess (half the
-time it finishes there or higher) and a range that leaves out roughly the best tenth and the worst
-tenth of outcomes. Here "staying put" means guessing each club ends where it is now. Points
-deductions are left out of both.
+We also checked where we say each club will finish. For every club we give a middle guess (at
+least half the time it finishes there or higher) and a range that leaves out only the unlikeliest
+places at either end, at most a tenth of outcomes each. Here "staying put" means guessing each club
+ends where it is now. Points deductions are left out of the forecast and of the real final tables.
 
 | | First five seasons | Last four seasons |
 |---|---|---|

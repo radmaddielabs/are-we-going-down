@@ -57,7 +57,7 @@ The red bits are the 7%.
 - One crayon bar per place, 1st to 20th. The bottom three are red, the rest biro blue. No percentages on the bars.
 - "About" is the middle simulated finish. The range leaves out the lowest and highest tenth of seasons. It holds at least 80% of them; in the trial it held 86%, because places are whole numbers.
 - If both ends of the range are the same place, say only "About 14th."
-- The red bars come from the same simulated seasons as the headline number, so they always agree. The last line repeats the headline as displayed, and hides if it is 0% or 100%.
+- The red bars come from the same simulated seasons as the headline number, so they always agree. The last line repeats the headline as displayed, and hides if it is 0% or 100%, or if there are no red bars.
 - Screen readers get the caption as the picture's description.
 - Hidden once the season is over.
 
