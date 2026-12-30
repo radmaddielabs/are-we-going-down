@@ -60,7 +60,7 @@ def test_saves_both_sections(tmp_path):
     assert doc["season"] == "2026-27"
     assert set(doc["number"]) == {"as_of", "pct", "display", "verdict", "position", "points",
                                   "gap", "settled", "final", "reasons", "next", "drop",
-                                  "finish", "upcoming"}
+                                  "finish", "upcoming", "penalty"}
     assert doc["number"]["as_of"] == doc["mood"]["as_of"] == "2026-12-27T12:00:00+00:00"
     assert doc["number"]["final"] is False
     assert len(doc["number"]["reasons"]) == 4
@@ -78,6 +78,30 @@ def test_mood_cannot_change_number(tmp_path):
     assert calm["number"] == doomed["number"]
     assert calm["number"]["finish"] and calm["number"]["upcoming"]
     assert calm["mood"] != doomed["mood"]
+
+
+def penalty(what_if, deductions=None, matches=None):
+    s = build.load_settings(build.ROOT / "config/settings.json")
+    matches = matches or moved_on()
+    return build._penalty(matches, build.fit(matches, s, NOW), s, [], deductions or {},
+                          what_if, NOW)
+
+
+def test_penalty_shows_our_number_if_a_club_were_docked():
+    small, big = (penalty({"club": "A", "points": points}) for points in (0, 100))
+    assert set(big) == {"club", "points", "display"}
+    assert (big["club"], big["points"]) == ("A", 100)
+    base = build._number(moved_on(), [], NOW)
+    assert small["display"] == base["display"]
+    assert big["display"] != small["display"]
+
+
+def test_no_penalty_without_a_club_to_dock():
+    dock = {"club": "A", "points": 50}
+    assert penalty({}) is None
+    assert penalty(dock | {"club": "Man City"}) is None  # not in the league
+    assert penalty(dock, {"A": 10}) is None  # no longer a what-if
+    assert build._number(season(), [], NOW)["penalty"] is None
 
 
 def test_football_failure_keeps_old_number_and_date(tmp_path, capsys):

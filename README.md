@@ -76,6 +76,10 @@ The results feed doesn't show them. Add the club and the points to take off to
 {"Everton": 8}
 ```
 
+The page also says what our number would be if a club were docked points, from
+`config/what_if.json`. This never changes the number itself. It goes by itself once the club is in
+`config/deductions.json`. To drop it sooner, or if a penalty is ruled out, make the file `{}`.
+
 ## A new season
 
 The files freeze once the final game is in. Wait until the new fixtures are out and

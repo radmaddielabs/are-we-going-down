@@ -50,7 +50,7 @@ h3{margin:0 0 4px;font-size:26px;line-height:1.4}
 #drop tbody tr:last-child>*,#games tbody tr:last-child>*{border-bottom:0}
 #games td{white-space:nowrap}
 #games .when{display:inline-block;font-size:.95em;padding-left:4px}
-#points{margin-top:6px}
+#points,#what-if{margin-top:6px}
 #drop .us>*{background:#ffe45c}
 
 #bars svg{display:block;width:100%}

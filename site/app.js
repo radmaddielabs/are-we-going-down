@@ -78,6 +78,10 @@ export function othersTitle({ pct }) {
   return `Who's going down ${pct > 50 ? "with us" : "instead"}?`;
 }
 
+export function penaltyLine({ club, points, display }) {
+  return `If ${club} were docked ${points} points, we'd be at ${display}. No penalty has been decided.`;
+}
+
 export function gapLine(number, mood) {
   return [number && `${number.display} doomed.`, mood && `Feels like ${mood.gloom}%.`]
     .filter(Boolean).join(" ");
@@ -275,6 +279,9 @@ export function render(latest, history, { now, sample = false }) {
   const rows = number?.drop ?? [];
   $("others-title").textContent = number ? othersTitle(number) : "";
   $("drop").replaceChildren(...(rows.length ? dropTable(rows) : []));
+  const penalty = number?.settled ? null : number?.penalty;
+  $("what-if").textContent = penalty ? penaltyLine(penalty) : "";
+  $("what-if").hidden = !penalty;
   $("others").hidden = !rows.length;
 
   $("reasons").replaceChildren(...(number?.reasons ?? [])

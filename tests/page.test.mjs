@@ -363,6 +363,18 @@ test("the next five games show our chance of each result", () => {
     "About 1 point from these, on average. League games only.");
 });
 
+test("the what-if says what a penalty would do, and that there is none yet", () => {
+  const penalty = { club: "Man City", points: 50, display: "2%" };
+  const shown = (change) => show({ number: { ...NUMBER, drop: DROP, ...change }, mood: MOOD })["what-if"];
+  assert.equal(shown({ penalty }).textContent,
+    "If Man City were docked 50 points, we'd be at 2%. No penalty has been decided.");
+  assert.equal(shown({ penalty }).hidden, false);
+  for (const change of [{}, { penalty: null }, { penalty, settled: "safe" }]) {
+    assert.equal(shown(change).hidden, true);
+    assert.equal(shown(change).textContent, "");
+  }
+});
+
 test("a game drops off the list once it is over, and the points with it", () => {
   const now = new Date("2027-01-01T23:59:00Z");
   assert.equal(gamesLeft(UPCOMING, now).length, 4);

@@ -69,6 +69,7 @@ def _number(matches, absences, now: datetime) -> dict:
     data.require_odds(matches, now)
     s = load_settings(ROOT / "config/settings.json")
     deductions = json.loads((ROOT / "config/deductions.json").read_text(encoding="utf-8"))
+    what_if = json.loads((ROOT / "config/what_if.json").read_text(encoding="utf-8"))
     ratings = fit(matches, s, now)
     games = coming_up(matches, now)[:5]
     base = simulate(matches, ratings, s, absences, deductions, n=SEASONS, seed=SEED, as_of=now,
@@ -91,6 +92,8 @@ def _number(matches, absences, now: datetime) -> dict:
         "drop": _drop(matches, standings, base.odds, final),
         "finish": _finish(base, final),
         "upcoming": _upcoming(games, base),
+        "penalty": None if base.settled else _penalty(
+            matches, ratings, s, absences, deductions, what_if, now),
     }
 
 
@@ -143,6 +146,21 @@ def _next(matches, ratings, s, absences, deductions, now: datetime) -> dict | No
     return {"club": _opponent(game)[0], "home": home,
             "kickoff": _stamp(game.kickoff),
             "win": after(1, 0), "draw": after(1, 1), "lose": after(0, 1)}
+
+
+def _penalty(matches, ratings, s, absences, deductions, what_if, now: datetime) -> dict | None:
+    """Our chance of going down if a club were docked points. It never changes our number.
+
+    None if there is no such club, or if it has been docked for real.
+    """
+    club = what_if.get("club")
+    if club in deductions or club not in {m.home for m in matches}:
+        return None
+    docked = deductions | {club: what_if["points"]}
+    odds = relegation_odds(matches, ratings, s, absences, docked, SEASONS, SEED, now)
+    settled = settled_for(matches, table(matches, docked), CLUB)
+    return {"club": SHORT_NAMES.get(club, club), "points": what_if["points"],
+            "display": display(100 * odds[CLUB], settled)}
 
 
 def _drop(matches, standings, odds: dict[str, float], final: bool) -> list[dict]:
