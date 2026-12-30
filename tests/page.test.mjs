@@ -4,8 +4,8 @@ import { test } from "node:test";
 
 import { FACES, digits, face, title } from "../site/doodle.js";
 import {
-  effect, gameLine, gapLine, isComing, othersTitle, placeLine, readHistory, render, showFailure, staleNotes, updatedLine,
-  wantsSample, webAddress,
+  effect, gameLine, gamesLeft, gapLine, isComing, othersTitle, placeLine, pointsLine, readHistory, readUpcoming, render,
+  showFailure, staleNotes, updatedLine, wantsSample, webAddress,
 } from "../site/app.js";
 
 const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
@@ -21,6 +21,14 @@ const NUMBER = {
 const NEXT = {
   club: "Man City", home: true, kickoff: "2026-12-29T20:00:00+00:00",
   win: "6%", draw: "8%", lose: "10%",
+};
+const game = (club, home, day, win, draw, lose) =>
+  ({ club, home, kickoff: `2027-01-${day}T20:00:00+00:00`, win, draw, lose });
+const UPCOMING = {
+  games: [game("Leeds", false, "01", 27, 26, 47), game("Villa", true, "05", 41, 25, 34),
+    game("Coventry", false, "16", 45, 25, 30), game("Brentford", true, "24", 38, 25, 37),
+    game("Liverpool", false, "30", 19, 21, 60)],
+  points: 6.32,
 };
 const DROP = [
   { club: "Hull", points: 9, display: "81%", us: false },
@@ -325,6 +333,75 @@ test("data saved before the new sections hides them", () => {
     const ids = show({ number, mood: MOOD });
     assert.equal(ids.next.hidden && ids.others.hidden, true);
   }
+});
+
+const AFTER_LEEDS = new Date("2027-01-02T00:00:00Z");
+const showGames = (upcoming, options, next = NEXT) =>
+  show({ number: { ...NUMBER, next, upcoming }, mood: MOOD }, [], options);
+const cells = (row) => row.children.map((cell) => cell.textContent);
+
+test("the next five games show our chance of each result", () => {
+  const ids = showGames(UPCOMING);
+  assert.equal(ids.upcoming.hidden, false);
+  assert.equal(ids["upcoming-title"].textContent, "The next five");
+  const [top, first, ...rest] = ids.games.all("tr");
+  assert.deepEqual(cells(top), ["", "Win", "Draw", "Lose"]);
+  assert.deepEqual(first.all("span").map((span) => span.textContent), ["Leeds (A)", "1 Jan"]);
+  assert.deepEqual(cells(first).slice(1), ["27%", "26%", "47%"]);
+  assert.match(rest[0].textContent, /^Villa \(H\) 5 Jan/);
+  assert.equal(rest.length, 4);
+  assert.equal(ids.points.textContent, "About 6 points from these, on average. League games only.");
+  assert.equal(pointsLine({ ...UPCOMING, points: 1.4 }, NOW),
+    "About 1 point from these, on average. League games only.");
+});
+
+test("a game drops off the list once it is over, and the points with it", () => {
+  const now = new Date("2027-01-01T23:59:00Z");
+  assert.equal(gamesLeft(UPCOMING, now).length, 4);
+  const ids = showGames(UPCOMING, { now });
+  assert.equal(ids["next-one"].hidden, true);
+  assert.equal(ids.next.hidden, false);
+  assert.equal(ids["upcoming-title"].textContent, "The next four");
+  assert.equal(ids.games.all("tr").length, 5);
+  assert.equal(ids.points.textContent, "League games only.");
+});
+
+test("one game left is not a list", () => {
+  const ids = showGames({ ...UPCOMING, games: UPCOMING.games.slice(0, 2) }, { now: AFTER_LEEDS },
+    { ...NEXT, kickoff: UPCOMING.games[1].kickoff });
+  assert.equal(ids.upcoming.hidden, true);
+  assert.equal(ids["next-one"].hidden, false);
+  assert.equal(ids.next.hidden, false);
+  assert.equal(showGames({ games: [], points: 0 }, {}, null).next.hidden, true);
+});
+
+test("missing or malformed games hide only the list", () => {
+  const [first, ...rest] = UPCOMING.games;
+  const broken = (change) => ({ ...UPCOMING, games: [{ ...first, ...change }, ...rest] });
+  assert.equal(readUpcoming(UPCOMING), UPCOMING);
+  for (const bad of [undefined, null, { games: "x" }, { ...UPCOMING, games: [null] },
+    broken({ kickoff: "soon" }), broken({ kickoff: null }), broken({ club: 1 }), broken({ home: "no" }),
+    broken({ win: "27" }), broken({ lose: NaN }), { ...UPCOMING, points: "6" }]) {
+    assert.equal(readUpcoming(bad), null);
+    const ids = showGames(bad);
+    assert.equal(ids.upcoming.hidden, true);
+    assert.equal(ids.games.textContent, "");
+    for (const id of ["hero", "next", "next-one", "why-number"]) assert.equal(ids[id].hidden, false);
+  }
+});
+
+test("html in a club name stays text", () => {
+  const club = '<img src=x onerror="alert(1)">';
+  const [first, ...rest] = UPCOMING.games;
+  const { games } = showGames({ ...UPCOMING, games: [{ ...first, club }, ...rest] });
+  assert.ok(games.textContent.includes(club));
+  assert.deepEqual(games.all("img"), []);
+});
+
+test("what our chances mean is said before them", () => {
+  const said = page.indexOf("Our chance of going down if we:");
+  assert.ok(said > 0 && said < page.indexOf('id="results"'));
+  assert.ok(!page.includes("after each result"));
 });
 
 test("the share picture exists and is the size it says", () => {

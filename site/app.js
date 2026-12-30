@@ -49,6 +49,18 @@ export function isComing(next, now) {
   return Boolean(next) && now - new Date(next.kickoff) < GAME_HOURS * 3600e3;
 }
 
+export function gamesLeft(upcoming, now) {
+  return upcoming.games.filter((game) => isComing(game, now));
+}
+
+/** The points are for the saved games, so go unsaid once any of those has been played. */
+export function pointsLine(upcoming, now) {
+  const points = Math.round(upcoming.points);
+  const about = gamesLeft(upcoming, now).length === upcoming.games.length
+    ? `About ${points} point${points === 1 ? "" : "s"} from these, on average. ` : "";
+  return `${about}League games only.`;
+}
+
 export function othersTitle({ pct }) {
   return `Who's going down ${pct > 50 ? "with us" : "instead"}?`;
 }
@@ -97,6 +109,17 @@ export function readHistory(saved) {
   const valid = Array.isArray(saved) &&
     saved.every((day) => Number.isFinite(day?.pct) && !Number.isNaN(noon(day.date).getTime()));
   return valid ? saved : [];
+}
+
+const isGame = (game) => typeof game?.club === "string" && typeof game.home === "boolean" &&
+  typeof game.kickoff === "string" && !Number.isNaN(Date.parse(game.kickoff)) &&
+  [game.win, game.draw, game.lose].every(Number.isFinite);
+
+/** The next games, or null if any are missing or anything about them is wrong. */
+export function readUpcoming(saved) {
+  const valid = Array.isArray(saved?.games) && saved.games.every(isGame) &&
+    Number.isFinite(saved.points);
+  return valid ? saved : null;
 }
 
 const isLocal = (hostname) => ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
@@ -165,6 +188,19 @@ function dropTable(rows) {
   return [make("thead", "", make("tr", "", ...top)), make("tbody", "", ...rows.map(dropRow))];
 }
 
+function gameRow({ club, home, kickoff, win, draw, lose }) {
+  const name = heading("", "row");
+  name.append(make("span", "", `${club} (${home ? "H" : "A"})`), " ",
+    make("span", "when", ukDate(kickoff, { day: "numeric", month: "short" })));
+  return make("tr", "", name, ...[win, draw, lose].map((share) => make("td", "", `${share}%`)));
+}
+
+function gamesTable(games) {
+  const top = Object.values(RESULTS).map((words) => heading(words, "col"));
+  return [make("thead", "", make("tr", "", make("td", ""), ...top)),
+    make("tbody", "", ...games.map(gameRow))];
+}
+
 function dayItem({ date, pct, display, face: name }, number) {
   const isShownAbove = number && ukDate(number.as_of, { dateStyle: "short" }) ===
     ukDate(noon(date), { dateStyle: "short" });
@@ -190,7 +226,15 @@ export function render(latest, history, { now, sample = false }) {
   $("next-game").textContent = next ? gameLine(next) : "";
   $("results").replaceChildren(
     ...(next ? Object.keys(RESULTS).map((result) => resultItem(result, next[result])) : []));
-  $("next").hidden = !next;
+  $("next-one").hidden = !next;
+  const upcoming = readUpcoming(number?.upcoming);
+  const left = upcoming ? gamesLeft(upcoming, now) : [];
+  const listed = left.length > 1;
+  $("upcoming-title").textContent = listed ? `The next ${WORDS[left.length] ?? left.length}` : "";
+  $("games").replaceChildren(...(listed ? gamesTable(left) : []));
+  $("points").textContent = listed ? pointsLine(upcoming, now) : "";
+  $("upcoming").hidden = !listed;
+  $("next").hidden = !next && !listed;
   const rows = number?.drop ?? [];
   $("others-title").textContent = number ? othersTitle(number) : "";
   $("drop").replaceChildren(...(rows.length ? dropTable(rows) : []));
