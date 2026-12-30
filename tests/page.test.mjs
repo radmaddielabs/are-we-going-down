@@ -271,7 +271,8 @@ test("malformed history counts as none", () => {
 });
 
 test("a failed load says so", () => {
-  const ids = show({ number: NUMBER, mood: MOOD });
+  const ids = show({ number: { ...NUMBER, finish: FINISH }, mood: MOOD });
+  assert.equal(ids.finish.hidden, false);
   showFailure();
   assert.match(ids.notes.textContent, /couldn't load/i);
   assert.equal(ids.hero.hidden, true);
@@ -428,12 +429,23 @@ test("the finish chart says where we might end up", () => {
 
 test("the red line goes when the odds are settled, but the chart stays", () => {
   for (const [display, settled] of [["0%", "safe"], ["100%", "down"]]) {
-    assert.equal(redLine({ display, settled }), "");
+    assert.equal(redLine({ display, settled }, FINISH.places), "");
     const ids = showFinish(FINISH, { display, settled });
     assert.equal(ids.finish.hidden, false);
     assert.equal(ids["finish-red"].hidden, true);
   }
-  assert.equal(redLine({ display: "<1%", settled: null }), "The red bits are the <1%.");
+});
+
+test("the red line needs red bars", () => {
+  const ending = (...last) => ({ ...FINISH, places: [...FINISH.places.slice(0, 17), ...last] });
+  const small = { display: "<1%", settled: null };
+  const none = showFinish(ending(0, 0, 0), small);
+  assert.equal(none.finish.hidden, false);
+  assert.equal(none["finish-red"].hidden, true);
+  assert.equal(none["finish-red"].textContent, "");
+  const one = showFinish(ending(0.0001, 0, 0), small);
+  assert.equal(one["finish-red"].hidden, false);
+  assert.equal(one["finish-red"].textContent, "The red bits are the <1%.");
 });
 
 /** Each place's bar: its colours, and how far its ink reaches up from the baseline at 190. */
@@ -453,6 +465,8 @@ test("one bar per place, red in the drop zone", () => {
     if (place !== "14") assert.ok(height < all[14].height, place);
   }
   assert.deepEqual(bars(FINISH.places), bars(FINISH.places));
+  const tags = bars(FINISH.places).map(([tag]) => tag);
+  assert.ok(tags.lastIndexOf("path") < tags.indexOf("g"), "the baseline is under the bars");
   for (const places of [FINISH.places, Array(20).fill(0), Array(20).fill(0.05)]) {
     assert.ok(!JSON.stringify(bars(places)).includes("NaN"));
   }

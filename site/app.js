@@ -68,9 +68,10 @@ export function finishLine({ middle, low, high }) {
   return `About ${ordinal(middle)}.${range}`;
 }
 
-/** Nothing once the season is settled, when the odds are 0% or 100%. */
-export function redLine({ display }) {
-  return ["0%", "100%"].includes(display) ? "" : `The red bits are the ${display}.`;
+/** Nothing once the season is settled, when the odds are 0% or 100%, or if no bars are red. */
+export function redLine({ display }, places) {
+  const red = places.slice(FIRST_IN_DROP - 1).some((share) => share > 0);
+  return red && !["0%", "100%"].includes(display) ? `The red bits are the ${display}.` : "";
 }
 
 export function othersTitle({ pct }) {
@@ -260,7 +261,7 @@ export function render(latest, history, { now, sample = false }) {
 
   const finish = readFinish(number?.finish);
   const line = finish ? finishLine(finish) : "";
-  const red = finish ? redLine(number) : "";
+  const red = finish ? redLine(number, finish.places) : "";
   $("bars").replaceChildren(...(finish ? [svg(bars(finish.places), "0 0 640 200", line)] : []));
   $("finish-line").textContent = line;
   $("finish-red").textContent = red;

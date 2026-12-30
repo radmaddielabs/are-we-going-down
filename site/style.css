@@ -56,7 +56,8 @@ h3{margin:0 0 4px;font-size:26px;line-height:1.4}
 #bars svg{display:block;width:100%}
 #finish-labels{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));justify-items:center;white-space:nowrap;font-size:20px;margin-bottom:8px}
 #finish-labels :nth-child(2){grid-column:10}
-#finish-labels :last-child{grid-column:20}
+#finish-labels :first-child{justify-self:start}
+#finish-labels :last-child{grid-column:20;justify-self:end}
 
 #links{margin-top:12px}
 #links li{padding:5px 0}
@@ -85,10 +86,10 @@ footer{text-align:center;font-size:20px;color:#fff;padding:0 20px 44px}
 .hero{grid-template-columns:1fr}
 #days{grid-template-columns:repeat(4,1fr)}
 #drop th,#drop td{padding:5px 4px}
-#games{font-size:19px}
-#games thead th{font-size:17px}
+#games{font-size:18px}
+#games thead th{font-size:15px}
 #games th,#games td{padding:5px 0}
-#games thead th,#games tbody td{width:46px}
+#games thead th,#games tbody td{width:48px;text-align:center}
 #games .when{display:block;padding:0}
 .box{padding:24px 18px}
 #number svg{width:250px}

@@ -240,19 +240,18 @@ function bar(x, height, colour) {
     ...pen([[x - half - 1, top], [x + half + 1, top]], 1.2, 3, 1, colour)];
 }
 
-/** One group per place with any chance, then the line they stand on. */
+/** The line they stand on, then one group per place with any chance. */
 export function bars(places) {
   const most = Math.max(...places);
-  const shapes = places.flatMap((share, i) => {
+  seed(17);
+  const floor = [[3, 1], [160, 0], [330, 2], [490, 0], [637, 1]].map(([x, y]) => [x, FLOOR + y]);
+  return [...pen(floor, 1.2, 3.5, 2), ...places.flatMap((share, i) => {
     if (!share) return [];
     seed(400 + i * 37);
     const colour = i >= places.length - 3 ? RED : INK;
     return [["g", { "data-place": i + 1 },
       bar((i + 0.5) * SLOT, Math.max(5, (share / most) * TALLEST), colour)]];
-  });
-  seed(17);
-  const floor = [[3, 1], [160, 0], [330, 2], [490, 0], [637, 1]].map(([x, y]) => [x, FLOOR + y]);
-  return [...shapes, ...pen(floor, 1.2, 3.5, 2)];
+  })];
 }
 
 /** A biro border for a box of this size. `n` gives each box its own wobble. */
