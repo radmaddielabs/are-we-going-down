@@ -164,4 +164,4 @@ def rivals_text(matches, ratings, deductions) -> str:
     weakest = sorted((c for c in near if strength[c] < 1), key=strength.get)[:3]
     if not weakest:
         return f"Nobody within {_number(RIVAL_POINTS)} points of us is rated below average."
-    return f"The weakest near us: {_listed([SHORT_NAMES.get(c, c) for c in weakest])}."
+    return f"The lowest rated near us: {_listed([SHORT_NAMES.get(c, c) for c in weakest])}."

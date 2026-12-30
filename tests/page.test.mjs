@@ -15,7 +15,7 @@ const NUMBER = {
   position: 14, points: 18, gap: 5, settled: null, final: false,
   reasons: [
     { id: "form", delta: -0.4, without: "9%", text: "Seven league games without a win." },
-    { id: "rivals", delta: -12.6, without: "21%", text: "The weakest near us: Hull." },
+    { id: "rivals", delta: -12.6, without: "21%", text: "The lowest rated near us: Hull." },
   ],
 };
 const NEXT = {
@@ -211,7 +211,7 @@ test("a reason says what the number would be without it", () => {
 test("a settled season keeps the reasons but not the comparisons", () => {
   const { reasons } = show({ number: { ...NUMBER, settled: "safe", display: "0%" }, mood: MOOD });
   assert.deepEqual(reasons.children.map((li) => li.textContent),
-    ["FormSeven league games without a win.", "RivalsThe weakest near us: Hull."]);
+    ["FormSeven league games without a win.", "RivalsThe lowest rated near us: Hull."]);
 });
 
 test("unknown reasons are skipped", () => {
@@ -308,7 +308,8 @@ test("the next game shows our odds after each result", () => {
   const ids = show({ number: { ...NUMBER, next: NEXT }, mood: MOOD });
   assert.equal(ids.next.hidden, false);
   assert.equal(ids["next-game"].textContent, "Man City at home, Tuesday 29 December");
-  assert.deepEqual(ids.results.all("li").map((li) => li.textContent), ["Win6%", "Draw8%", "Lose10%"]);
+  assert.equal(ids.results.textContent,
+    "Win, and our chance of going down is 6%. Draw, 8%. Lose, 10%.");
   assert.equal(gameLine({ ...NEXT, home: false }), "Man City away, Tuesday 29 December");
 });
 
@@ -405,10 +406,15 @@ test("html in a club name stays text", () => {
   assert.deepEqual(games.all("img"), []);
 });
 
-test("what our chances mean is said before them", () => {
-  const said = page.indexOf("Our chance of going down if we:");
-  assert.ok(said > 0 && said < page.indexOf('id="results"'));
-  assert.ok(!page.includes("after each result"));
+test("the number and the face are explained together, right after them", () => {
+  assert.deepEqual([...page.matchAll(/<section class="box[^"]*" id="([\w-]+)"/g)].map(([, id]) => id),
+    ["hero", "why", "history", "next", "finish", "others"]);
+  const why = page.match(/id="why" hidden>.*?<\/section>/s)[0];
+  assert.ok(why.indexOf('id="why-number"') > 0);
+  assert.ok(why.indexOf('id="why-face"') > why.indexOf('id="why-number"'));
+  assert.equal(show({ number: NUMBER, mood: null }).why.hidden, false);
+  assert.equal(show({ number: null, mood: MOOD }).why.hidden, false);
+  assert.equal(show({ number: null, mood: null }).why.hidden, true);
 });
 
 const showFinish = (finish, change) =>
@@ -423,8 +429,6 @@ test("the finish chart says where we might end up", () => {
   assert.equal(ids["finish-red"].textContent, "The red bits are the 7%.");
   assert.equal(finishLine({ middle: 14, low: 14, high: 14 }), "About 14th.");
   assert.match(page, /id="finish-labels" aria-hidden="true"><span>1st<\/span><span>10th<\/span><span>20th</);
-  const order = ["next", "finish", "why-number"].map((id) => page.indexOf(`id="${id}"`));
-  assert.deepEqual(order, order.toSorted((a, b) => a - b));
 });
 
 test("the red line goes when the odds are settled, but the chart stays", () => {

@@ -166,11 +166,11 @@ def rated(clubs, **strength):
 
 @pytest.mark.parametrize("strength, far, text", [
     (dict(Ipswich=0.6, Coventry=0.7, Crystal=0.8, Hull=0.9), {},
-     "The weakest near us: Ipswich, Coventry and Crystal Palace."),
-    (dict(Hull=0.6, Crystal=0.8), {}, "The weakest near us: Hull and Crystal Palace."),
-    (dict(Hull=0.6), {}, "The weakest near us: Hull."),
-    (dict(Hull=0.6, Crystal=0.8), {"Hull City": 11}, "The weakest near us: Crystal Palace."),
-    (dict(Hull=0.6), {"Hull City": 10}, "The weakest near us: Hull."),
+     "The lowest rated near us: Ipswich, Coventry and Crystal Palace."),
+    (dict(Hull=0.6, Crystal=0.8), {}, "The lowest rated near us: Hull and Crystal Palace."),
+    (dict(Hull=0.6), {}, "The lowest rated near us: Hull."),
+    (dict(Hull=0.6, Crystal=0.8), {"Hull City": 11}, "The lowest rated near us: Crystal Palace."),
+    (dict(Hull=0.6), {"Hull City": 10}, "The lowest rated near us: Hull."),
     (dict(Hull=1.2), {}, "Nobody within ten points of us is rated below average."),
     (dict(Hull=0.6), {"Everton": 11}, "No other club is within ten points of us."),
 ])

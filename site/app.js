@@ -5,7 +5,7 @@ const HISTORY_DAYS = 14;
 const CLUBS = 20;
 const FIRST_IN_DROP = 18;
 const GAME_HOURS = 3; // how long after kickoff a game still counts as next
-const RESULTS = { win: "Win", draw: "Draw", lose: "Lose" };
+const RESULTS = ["Win", "Draw", "Lose"];
 const REASONS = { // `without` finishes "9% ...", the number if this reason were taken away
   form: { label: "Form", without: "if every game counted the same" },
   fixtures: { label: "Fixtures", without: "against average opponents" },
@@ -180,7 +180,7 @@ function drawNumber(display) {
 function reasonItem(reason, settled) {
   const heading = [REASONS[reason.id].label, effect(reason, settled)].filter(Boolean).join(": ");
   return make("li", "", svg(icon(reason.id), "0 0 50 50"),
-    make("div", "", make("p", "", heading), make("p", "small", reason.text)));
+    make("div", "", make("p", "lead", heading), make("p", "small", reason.text)));
 }
 
 function linkItem({ title: words, url, source }) {
@@ -193,8 +193,11 @@ function linkItem({ title: words, url, source }) {
   return make("li", "", story, " ", make("span", "small", `(${source})`));
 }
 
-function resultItem(result, odds) {
-  return make("li", "", make("span", "", RESULTS[result]), make("span", "odds", odds));
+/** Says what the odds are of, as the table below has the same headings for something else. */
+function resultsLine({ win, draw, lose }) {
+  const odds = (words) => make("strong", "", words);
+  return ["Win, and our chance of going down is ", odds(win), ". Draw, ", odds(draw),
+    ". Lose, ", odds(lose), "."];
 }
 
 function heading(words, scope) {
@@ -219,7 +222,7 @@ function gameRow({ club, home, kickoff, win, draw, lose }) {
 }
 
 function gamesTable(games) {
-  const top = Object.values(RESULTS).map((words) => heading(words, "col"));
+  const top = RESULTS.map((words) => heading(words, "col"));
   return [make("thead", "", make("tr", "", make("td", ""), ...top)),
     make("tbody", "", ...games.map(gameRow))];
 }
@@ -249,8 +252,7 @@ export function render(latest, history, { now, sample = false }) {
 
   const next = isComing(number?.next, now) ? number.next : null;
   $("next-game").textContent = next ? gameLine(next) : "";
-  $("results").replaceChildren(
-    ...(next ? Object.keys(RESULTS).map((result) => resultItem(result, next[result])) : []));
+  $("results").replaceChildren(...(next ? resultsLine(next) : []));
   $("next-one").hidden = !next;
   const upcoming = readUpcoming(number?.upcoming);
   const left = upcoming ? gamesLeft(upcoming, now) : [];
@@ -282,6 +284,7 @@ export function render(latest, history, { now, sample = false }) {
   $("mood-reason").textContent = mood?.reason ?? "";
   $("links").replaceChildren(...(mood?.links ?? []).map(linkItem));
   $("why-face").hidden = !mood;
+  $("why").hidden = !number && !mood;
   $("days").replaceChildren(
     ...history.slice(-HISTORY_DAYS).map((day) => dayItem(day, number)));
   $("history").hidden = history.length < 2;
@@ -292,7 +295,7 @@ export function render(latest, history, { now, sample = false }) {
 }
 
 export function showFailure() {
-  const parts = ["hero", "next", "finish", "why-number", "why-face", "others", "history"];
+  const parts = ["hero", "next", "finish", "why", "others", "history"];
   for (const id of parts) $(id).hidden = true;
   $("notes").replaceChildren(
     make("p", "", "Sorry, we couldn't load today's number. Please try again later."));
