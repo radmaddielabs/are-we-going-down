@@ -246,7 +246,7 @@ test("history shows from two days, and at most fourteen", () => {
   const [first, second] = days.children;
   assert.equal(first.textContent, "26 Dec<1%");
   assert.equal(first.all("svg")[0].attributes["aria-label"], "Face with a question mark");
-  assert.equal(second.textContent, "27 Dec8%"); // the same as the big number
+  assert.equal(second.textContent, "27 Dec8%Miserable"); // the same as the big number
   assert.equal(second.all("svg")[0].attributes["aria-label"], "Miserable face");
   const many = Array.from({ length: 20 }, (_, i) => ({ ...DAYS[1], date: `2026-12-${i + 10}` }));
   const shown = show({ number: NUMBER, mood: MOOD }, many).days.children;

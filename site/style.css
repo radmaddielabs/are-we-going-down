@@ -66,7 +66,7 @@ a{color:inherit;text-underline-offset:3px}
 a:hover{background:#ffe45c}
 a:focus-visible{outline:3px dashed var(--ink);outline-offset:3px}
 
-#days{display:grid;grid-template-columns:repeat(7,1fr);gap:14px 6px;text-align:center;line-height:1.2}
+#days{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 6px;text-align:center;line-height:1.2}
 #days span{display:block}
 #days svg{width:100%;max-width:92px;display:block;margin:2px auto}
 
@@ -84,7 +84,8 @@ footer{text-align:center;font-size:20px;color:#fff;padding:0 20px 44px}
 @keyframes boil{0%{visibility:visible}33.34%,100%{visibility:hidden}}
 @media(max-width:600px){
 .hero{grid-template-columns:1fr}
-#days{grid-template-columns:repeat(4,1fr)}
+#days{grid-template-columns:repeat(3,1fr)}
+#days .small{font-size:min(20px,5vw)}
 #drop th,#drop td{padding:5px 4px}
 #games{font-size:18px}
 #games thead th{font-size:15px}

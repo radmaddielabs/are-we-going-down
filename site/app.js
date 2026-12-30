@@ -227,9 +227,11 @@ function gamesTable(games) {
 function dayItem({ date, pct, display, face: name }, number) {
   const isShownAbove = number && ukDate(number.as_of, { dateStyle: "short" }) ===
     ukDate(noon(date), { dateStyle: "short" });
+  const isKnown = Object.hasOwn(FACES, name);
   return make("li", "", make("span", "", ukDate(noon(date), { day: "numeric", month: "short" })),
-    drawFace(Object.hasOwn(FACES, name) ? name : null),
-    make("span", "", isShownAbove ? number.display : display ?? percent(pct)));
+    drawFace(isKnown ? name : null),
+    make("span", "", isShownAbove ? number.display : display ?? percent(pct)),
+    ...(isKnown ? [make("span", "small", FACES[name].label)] : []));
 }
 
 export function render(latest, history, { now, sample = false }) {
