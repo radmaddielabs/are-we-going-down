@@ -5,6 +5,7 @@ The two parts are separate commands so that only the mood one needs the Claude k
 
 import argparse
 import json
+import math
 import os
 import sys
 import traceback
@@ -16,7 +17,8 @@ from doom import data, mood
 from doom.data import UK
 from doom.model import fit, load_settings
 from doom.reasons import CLUB, SHORT_NAMES, coming_up, reasons
-from doom.simulate import RELEGATED, relegation_odds, settled_for, simulate, table
+from doom.simulate import (RELEGATED, finish_range, relegation_odds, settled_for, simulate,
+                           table)
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "site/data"
@@ -47,6 +49,16 @@ def verdict(pct: float, settled: str | None) -> str:
     return next((text for limit, text in VERDICTS if pct < limit), "Oh dear.")
 
 
+def whole_percents(shares) -> list[int]:
+    """Shares that sum to 1 as whole percentages that sum to 100, by largest remainder."""
+    exact = [round(100 * share, 9) for share in shares]  # so that float noise breaks no ties
+    whole = [math.floor(x) for x in exact]
+    by_remainder = sorted(range(len(exact)), key=lambda i: round(whole[i] - exact[i], 9))
+    for i in by_remainder[:100 - sum(whole)]:
+        whole[i] += 1
+    return whole
+
+
 def _season(matches) -> str:
     first = min(m.kickoff for m in matches if m.kickoff)
     start = first.year if first.month >= 7 else first.year - 1
@@ -58,7 +70,9 @@ def _number(matches, absences, now: datetime) -> dict:
     s = load_settings(ROOT / "config/settings.json")
     deductions = json.loads((ROOT / "config/deductions.json").read_text(encoding="utf-8"))
     ratings = fit(matches, s, now)
-    base = simulate(matches, ratings, s, absences, deductions, n=SEASONS, seed=SEED, as_of=now)
+    games = coming_up(matches, now)[:5]
+    base = simulate(matches, ratings, s, absences, deductions, n=SEASONS, seed=SEED, as_of=now,
+                    watch=games)
     why = reasons(matches, s, absences, deductions, base, now)
     standings = table(matches, deductions)
     clubs = len(standings)
@@ -75,7 +89,40 @@ def _number(matches, absences, now: datetime) -> dict:
         "reasons": [reason | {"without": without(pct, reason["delta"])} for reason in why],
         "next": None if base.settled else _next(matches, ratings, s, absences, deductions, now),
         "drop": _drop(matches, standings, base.odds, final),
+        "finish": _finish(base, final),
+        "upcoming": _upcoming(games, base),
     }
+
+
+def _opponent(game) -> tuple[str, bool]:
+    """(who we play, short name; whether we are at home)"""
+    home = game.home == CLUB
+    club = game.away if home else game.home
+    return SHORT_NAMES.get(club, club), home
+
+
+def _finish(base, final: bool) -> dict | None:
+    """Our share of seasons in each place, 1st first, and the middle and likely range."""
+    if final:
+        return None
+    middle, low, high = finish_range(base.finish)
+    return {"places": [round(share, 4) for share in base.finish],
+            "middle": middle, "low": low, "high": high}
+
+
+def _upcoming(games, base) -> dict | None:
+    """Our chances in each of `games`, and the points we can expect from them."""
+    if base.settled or not games:
+        return None
+    rows, points = [], 0.0
+    for game in games:
+        club, home = _opponent(game)
+        win, draw, lose = base.results[game] if home else base.results[game][::-1]
+        points += 3 * win + draw
+        percents = whole_percents((win, draw, lose))
+        rows.append({"club": club, "home": home, "kickoff": _stamp(game.kickoff)}
+                    | dict(zip(("win", "draw", "lose"), percents)))
+    return {"games": rows, "points": round(points, 2)}
 
 
 def _next(matches, ratings, s, absences, deductions, now: datetime) -> dict | None:
@@ -93,8 +140,7 @@ def _next(matches, ratings, s, absences, deductions, now: datetime) -> dict | No
         played = [replace(m, hg=score[0], ag=score[1]) if m == game else m for m in matches]
         return display(100 * odds[CLUB], settled_for(played, table(played, deductions), CLUB))
 
-    opponent = game.away if home else game.home
-    return {"club": SHORT_NAMES.get(opponent, opponent), "home": home,
+    return {"club": _opponent(game)[0], "home": home,
             "kickoff": _stamp(game.kickoff),
             "win": after(1, 0), "draw": after(1, 1), "lose": after(0, 1)}
 

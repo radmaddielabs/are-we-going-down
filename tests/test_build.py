@@ -34,6 +34,12 @@ def fetch():
     return season(), []
 
 
+def moved_on():
+    """The season with its unplayed games moved on, so that some of ours are still to come."""
+    return [m if m.hg is not None else data.replace(m, kickoff=m.kickoff + timedelta(days=60))
+            for m in season()]
+
+
 def gloomy(gloom=82):
     return lambda: {"gloom": gloom, "face": mood.face_for(gloom), "reason": "Boos.", "links": []}
 
@@ -53,7 +59,8 @@ def test_saves_both_sections(tmp_path):
     assert list(doc) == ["season", "number", "mood"]
     assert doc["season"] == "2026-27"
     assert set(doc["number"]) == {"as_of", "pct", "display", "verdict", "position", "points",
-                                  "gap", "settled", "final", "reasons", "next", "drop"}
+                                  "gap", "settled", "final", "reasons", "next", "drop",
+                                  "finish", "upcoming"}
     assert doc["number"]["as_of"] == doc["mood"]["as_of"] == "2026-12-27T12:00:00+00:00"
     assert doc["number"]["final"] is False
     assert len(doc["number"]["reasons"]) == 4
@@ -66,9 +73,10 @@ def test_saves_both_sections(tmp_path):
 
 
 def test_mood_cannot_change_number(tmp_path):
-    calm = build.update(tmp_path / "a", fetch, gloomy(0), NOW)
-    doomed = build.update(tmp_path / "b", fetch, gloomy(100), NOW)
+    calm = build.update(tmp_path / "a", lambda: (moved_on(), []), gloomy(0), NOW)
+    doomed = build.update(tmp_path / "b", lambda: (moved_on(), []), gloomy(100), NOW)
     assert calm["number"] == doomed["number"]
+    assert calm["number"]["finish"] and calm["number"]["upcoming"]
     assert calm["mood"] != doomed["mood"]
 
 
@@ -303,9 +311,7 @@ def percent(shown):
 
 
 def test_next_game_shows_what_each_result_would_do(tmp_path):
-    # Move the unplayed games on, so that some of ours are still to come
-    games = [m if m.hg is not None else data.replace(m, kickoff=m.kickoff + timedelta(days=60))
-             for m in season()]
+    games = moved_on()
     coming = min((m for m in games if m.hg is None and "Everton" in (m.home, m.away)
                   and m.kickoff > NOW), key=lambda m: m.kickoff)
     found = build.update(tmp_path, lambda: (games, []), None, NOW)["number"]["next"]
@@ -356,3 +362,72 @@ def test_a_deciding_game_says_so(tmp_path):
     found = build.update(tmp_path, lambda: (games, []), None, NOW)["number"]["next"]
     assert (found["win"], found["lose"]) == ("0%", "100%")
     assert found["draw"] not in ("0%", "100%")
+
+
+@pytest.mark.parametrize("shares, whole", [
+    ((0.274, 0.263, 0.463), [28, 26, 46]), ((1 / 3, 1 / 3, 1 / 3), [34, 33, 33]),
+    ((1.0, 0.0, 0.0), [100, 0, 0])])
+def test_whole_percents_add_up(shares, whole):
+    assert build.whole_percents(shares) == whole
+
+
+# A few games in, so that there is something to rate clubs on
+EARLY = START + timedelta(days=14)
+
+
+def strong_everton():
+    """Everton much better than A, whom they have played at home and away.
+
+    Both, or their strength would pass for home advantage. Four of the next five are at home.
+    """
+    games = [data.replace(m, ho=3.0 if m.home == "Everton" else 0.8,
+                          ao=3.0 if m.away == "Everton" else 0.8) for m in season(played=0)]
+    games[0] = data.replace(games[0], hg=3, ag=0)  # Everton v A
+    games[5] = data.replace(games[5], hg=0, ag=3, kickoff=START + timedelta(days=1))  # A v Everton
+    return games
+
+
+def upcoming(out, games):
+    return build.update(out, lambda: (games, []), None, EARLY)["number"]["upcoming"]
+
+
+def test_upcoming_lists_our_next_games(tmp_path):
+    after_both = START + timedelta(days=2)
+    number = build.update(tmp_path, lambda: (strong_everton(), []), None, after_both)["number"]
+    games, first = number["upcoming"]["games"], number["next"]
+    assert [(g["club"], g["home"]) for g in games] == [
+        ("B", True), ("C", True), ("D", True), ("E", True), ("B", False)]
+    assert [g["kickoff"] for g in games] == sorted(g["kickoff"] for g in games)
+    assert all(games[0][key] == first[key] for key in ("club", "home", "kickoff"))
+    assert all(g["win"] + g["draw"] + g["lose"] == 100 for g in games)
+    assert all(g["win"] > g["lose"] for g in games)
+    rebuilt = sum(3 * g["win"] + g["draw"] for g in games) / 100
+    assert number["upcoming"]["points"] == pytest.approx(rebuilt, abs=0.2)
+
+
+def test_upcoming_skips_a_postponed_game(tmp_path):
+    games = season(played=3)
+    before = upcoming(tmp_path / "a", games)["games"]
+    games[3] = data.replace(games[3], kickoff=None)  # Everton v D
+    after = upcoming(tmp_path / "b", games)["games"]
+    assert [g["kickoff"] for g in after[:4]] == [g["kickoff"] for g in before[1:]]
+    assert len(after) == 5 and after[4]["kickoff"] > before[4]["kickoff"]
+
+
+def test_finish_matches_the_number(tmp_path):
+    number = build.update(tmp_path, fetch, None, NOW)["number"]
+    finish = number["finish"]
+    assert len(finish["places"]) == len(CLUBS)
+    assert sum(finish["places"][-3:]) == pytest.approx(number["pct"] / 100, abs=0.001)
+    assert finish["low"] <= finish["middle"] <= finish["high"]
+
+
+def test_settled_and_final_hide_what_is_over(tmp_path):
+    games = [m if m.hg is not None else data.replace(m, kickoff=m.kickoff + timedelta(days=60))
+             for m in season(25, 3)]
+    safe = build.update(tmp_path / "a", lambda: (games, []), None, NOW)["number"]
+    assert (safe["settled"], safe["final"]) == ("safe", False)
+    assert build.coming_up(games, NOW)
+    assert safe["upcoming"] is None and safe["finish"]
+    done = build.update(tmp_path / "b", lambda: (season(30), []), None, NOW)["number"]
+    assert done["finish"] is None and done["upcoming"] is None

@@ -36,6 +36,8 @@ instead and open http://localhost:8000/site/?sample=1. This only works on your o
 The number update also works out our chance of going down after each result of the next game (the same
 simulated seasons, with that one game set to 1-0, 1-1 or 0-1) and the odds for the other clubs near the
 bottom.
+From the same seasons it saves where we are likely to finish, and our chances of winning, drawing and
+losing each of the next five games.
 
 How well the number did on past seasons: [docs/backtest.md](docs/backtest.md).
 
