@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-30T23:32:48+00:00",
+  "as_of": "2026-12-30T23:42:32+00:00",
   "pct": 5.6,
   "display": "6%",
   "verdict": "Probably not.",
@@ -153,13 +153,18 @@
     }
    ],
    "points": 6.33
+  },
+  "penalty": {
+   "club": "Man City",
+   "points": 50,
+   "display": "2%"
   }
  },
  "mood": {
-  "as_of": "2026-12-30T23:32:42+00:00",
-  "gloom": 60,
+  "as_of": "2026-12-30T23:42:24+00:00",
+  "gloom": 58,
   "face": "worried",
-  "reason": "Fans are relieved by a much-improved goalless draw with Manchester City, but the mood stays tense after a run of poor results and a Sunderland defeat that drew boos. Frustration with the owners and manager still hangs over the club.",
+  "reason": "A poor run and a Boxing Day defeat left supporters frustrated, though a much-improved goalless draw with Manchester City brought some relief. Doubts about the owners and the manager keep nerves on edge.",
   "links": [
    {
     "title": "'We'd been crying out for that' - Everton fan on City draw",
@@ -167,9 +172,9 @@
     "source": "BBC Sport"
    },
    {
-    "title": "Manchester City drop Donnarumma then two points at improved Everton",
-    "url": "https://www.theguardian.com/football/2026/dec/29/everton-manchester-city-premire-league-match-report",
-    "source": "The Guardian"
+    "title": "Everton 0-0 Manchester City: Match Report | Blues finally show their mettle in draw",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85852/everton-0-0-manchester-city-match-report-blues-finally-show-their-mettle-in-draw",
+    "source": "Royal Blue Mersey"
    },
    {
     "title": "Everton owners at heart of crisis - but Moyes must also take blame",
