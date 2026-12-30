@@ -34,9 +34,9 @@ export function placeLine({ position, gap, settled }) {
 }
 
 /** What the number would be without this reason. Nothing, once the season is settled. */
-export function effect({ id, delta, without }, settled) {
+export function effect({ id, delta, without }, { display, settled }) {
   if (settled) return "";
-  if (!without || Math.abs(delta) < 0.5) return "barely matters";
+  if (!without || without === display || Math.abs(delta) < 0.5) return "barely matters";
   return `${without} ${REASONS[id].without}`;
 }
 
@@ -181,8 +181,8 @@ function drawNumber(display) {
   return svg(shapes, `0 0 ${width} 112`, spoken);
 }
 
-function reasonItem(reason, settled) {
-  const heading = [REASONS[reason.id].label, effect(reason, settled)].filter(Boolean).join(": ");
+function reasonItem(reason, number) {
+  const heading = [REASONS[reason.id].label, effect(reason, number)].filter(Boolean).join(": ");
   return make("li", "", svg(icon(reason.id), "0 0 50 50"),
     make("div", "", make("p", "lead", heading), make("p", "small", reason.text)));
 }
@@ -286,7 +286,7 @@ export function render(latest, history, { now, sample = false }) {
 
   $("reasons").replaceChildren(...(number?.reasons ?? [])
     .filter(({ id }) => Object.hasOwn(REASONS, id))
-    .map((reason) => reasonItem(reason, number.settled)));
+    .map((reason) => reasonItem(reason, number)));
   $("why-number").hidden = !number;
   $("mood-reason").textContent = mood?.reason ?? "";
   $("links").replaceChildren(...(mood?.links ?? []).map(linkItem));

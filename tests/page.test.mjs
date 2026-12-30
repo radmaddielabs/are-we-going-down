@@ -197,7 +197,7 @@ test("place line", () => {
 });
 
 test("a reason says what the number would be without it", () => {
-  const said = (id, without, delta = -3) => effect({ id, delta, without }, null);
+  const said = (id, without, delta = -3) => effect({ id, delta, without }, { display: "8%", settled: null });
   assert.equal(said("form", "9%"), "9% if every game counted the same");
   assert.equal(said("fixtures", "<1%"), "<1% against average opponents");
   assert.equal(said("injuries", "10%"), "10% with everyone fit");
@@ -205,6 +205,7 @@ test("a reason says what the number would be without it", () => {
   assert.equal(said("form", "9%", 0.5), "9% if every game counted the same");
   assert.equal(said("form", "9%", -0.5), "9% if every game counted the same");
   for (const small of [-0.4, 0, 0.4]) assert.equal(said("form", "9%", small), "barely matters");
+  assert.equal(said("form", "8%", -0.7), "barely matters"); // the same as the big number
   assert.equal(said("form", undefined), "barely matters"); // data saved before this was added
 });
 
