@@ -1,6 +1,6 @@
 # Does the forecast work? A test on past seasons
 
-Run on 27 December 2026. Repeat it with `PYTHONPATH=src .venv/bin/python scripts/backtest.py`.
+Run on 27 December 2026 (finishing places added on 29 December). Repeat it with `PYTHONPATH=src .venv/bin/python scripts/backtest.py`.
 
 **Short version.** On seasons it had not been tuned on, the forecast scored better on average than
 every simpler method we tried. It clearly beat a model using goals only. Its lead over our best
@@ -151,6 +151,28 @@ Last four seasons, every club at every stopping point:
 
 That is about right for groups this small. The same club can appear up to three times a season, so
 there is less evidence here than the counts suggest.
+
+## Finishing places
+
+We also checked where we say each club will finish. For every club we give a middle guess (half the
+time it finishes there or higher) and a range that leaves out roughly the best tenth and the worst
+tenth of outcomes. Here "staying put" means guessing each club ends where it is now. Points
+deductions are left out of both.
+
+| | First five seasons | Last four seasons |
+|---|---|---|
+| Promised to finish in the range | 89.4% | 89.0% |
+| Really finished in the range | 91.7% | 85.8% |
+| Middle guess out by, places on average | 1.52 | 1.85 |
+| Staying put out by, places on average | 1.96 | 2.04 |
+
+The rule, on the last four seasons only: clubs must finish in the range within 10 points of how
+often we promised, and the middle guess must beat staying put. It passed. But in those seasons the
+middle guess only just beat staying put, by 0.19 of a place. The range is the more useful thing to
+show. It is promised at about 89%, not 80%, because whole places are counted at both ends.
+
+Repeat just this check, with the current settings, with
+`PYTHONPATH=src .venv/bin/python scripts/backtest.py finishes`.
 
 ## This season's xG (weak evidence)
 

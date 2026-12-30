@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import backtest
 from doom.data import Match
 from doom.model import Settings
+from doom.simulate import Seasons, table
 
 START = datetime(2024, 8, 17, 15, tzinfo=timezone.utc)
 CUTOFF = 2  # 20 games seen, 10 left
@@ -174,3 +175,35 @@ def test_interval_by_hand():
     assert backtest.interval([0, 1]) == (0, 1)
     # one odd season in ten: means of 0 (35% of the time) up to 0.3 (98.7% at or below)
     assert backtest.interval([1] + [0] * 9) == pytest.approx((0, 0.3))
+
+
+def test_finish_scores_by_hand(monkeypatch):
+    # F, bottom at the cutoff, wins every game still to come, so places move
+    ms = season()
+    ms[20:] = [replace(m, hg=9 * (m.home == "F"), ag=9 * (m.away == "F"))
+               if "F" in (m.home, m.away) else m for m in ms[20:]]
+    monkeypatch.setattr(backtest, "load_season", lambda code: ms)
+    shares = (0, 0.5, 0.5, 0, 0, 0)  # 2nd to 3rd, middle 2nd
+    monkeypatch.setattr(backtest, "play_out",
+                        lambda *a, **k: Seasons({}, dict.fromkeys("ABCDEF", shares), {}))
+    got = backtest.finish_scores("x", S, cutoffs=(CUTOFF,))
+    assert got.shape == (6, 4)
+    assert got[:, 0] == pytest.approx([1] * 6)
+    assert got[:, 1].sum() == 2
+    assert got[:, 2].sum() == 11  # real places 1 to 6 against 2
+    now, end = ([row[0] for row in table(games, {})]
+                for games in (backtest.as_seen(ms, CUTOFF), ms))
+    assert got[:, 3].sum() == sum(abs(now.index(c) - end.index(c)) for c in end) > 0
+
+
+@pytest.mark.parametrize("row, passes", [
+    ((0.89, 1, 1.9, 2.0), False),  # 0.11 more in range than promised
+    ((0.89, 0.8, 1.9, 2.0), True),
+    ((0.89, 0.7, 1.9, 2.0), False),
+    ((0.89, 0.89, 2.0, 2.0), False),  # no better than staying put
+])
+def test_finishes_pass_on_the_confirm_seasons_only(monkeypatch, row, passes):
+    bad = (1, 0, 9, 0)
+    monkeypatch.setattr(backtest, "finish_scores",
+                        lambda code, s: np.array([row if code in backtest.CONFIRM else bad]))
+    assert backtest.check_finishes(S) is passes

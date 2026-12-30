@@ -1,23 +1,26 @@
 """Test the forecast on past seasons and choose its settings.
 
 Run: PYTHONPATH=src .venv/bin/python scripts/backtest.py
+Add `finishes` to run only the check on finishing places, with config/settings.json.
 
 Settings are chosen on the SEARCH seasons only. The CONFIRM seasons are scored
 with those settings; they can veto rest_coef but choose nothing. Results are explained in docs/backtest.md.
 """
 
 import math
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 from functools import lru_cache
 from itertools import product
+from pathlib import Path
 
 import numpy as np
 
 from doom import data
 from doom.data import SIGNALS, fetch_current
-from doom.model import Settings, fit, rates, rest_days
-from doom.simulate import RELEGATED, relegation_odds, table
+from doom.model import Settings, fit, load_settings, rates, rest_days
+from doom.simulate import RELEGATED, finish_range, play_out, relegation_odds, table
 
 SEARCH = ("1718", "1819", "1920", "2021", "2122")
 CONFIRM = ("2223", "2324", "2425", "2526")
@@ -396,7 +399,45 @@ def check_xg(matches, chosen):
                  replace(chosen, w_chance=0, w_odds=0))
 
 
+# --- finishing places ---
+
+def finish_scores(code: str, s: Settings, cutoffs=CUTOFFS) -> np.ndarray:
+    """A row per club per cutoff: the share of simulated seasons inside its range,
+    whether it really finished there (0/1), places its middle guess was out, and
+    places "stay where you are" was out. Points deductions are left out."""
+    matches = load_season(code)
+    real = [row[0] for row in table(matches, {})]
+    rows = []
+    for cutoff in cutoffs:
+        seen = as_seen(matches, cutoff)
+        ratings, as_of = _fitted(seen, s)
+        finishes = play_out(seen, ratings, s, (), {}, SIMULATIONS, seed=1, as_of=as_of,
+                            club=seen[0].home).finishes
+        for now, (club, *_) in enumerate(table(seen, {}), start=1):
+            middle, low, high = finish_range(finishes[club])
+            end = real.index(club) + 1
+            rows.append((sum(finishes[club][low - 1:high]), low <= end <= high,
+                         abs(middle - end), abs(now - end)))
+    return np.array(rows, dtype=float)
+
+
+def check_finishes(s: Settings) -> bool:
+    """Passes if, in the CONFIRM seasons, clubs finish in range about as often as
+    promised and the middle guess beats staying put."""
+    for seasons in (SEARCH, CONFIRM):
+        promised, inside, middle, put = np.concatenate(
+            [finish_scores(code, s) for code in seasons]).mean(axis=0)
+        print(f"  {', '.join(seasons)}: in range, promised {promised:.1%}, really {inside:.1%}; "
+              f"places out, middle {middle:.2f}, staying put {put:.2f}")
+    passed = bool(abs(inside - promised) <= 0.10 and middle < put)  # the CONFIRM figures
+    print("  PASS" if passed else "  FAIL")
+    return passed
+
+
 def main():
+    if sys.argv[1:] == ["finishes"]:
+        check_finishes(load_settings(Path(__file__).parents[1] / "config/settings.json"))
+        return
     current, _ = fetch_current()
     print("== Who went down (none may appear in the next season) ==")
     seasons = SEARCH + CONFIRM
@@ -424,6 +465,8 @@ def main():
         for seasons in (SEARCH, CONFIRM):
             print(f"\n== Late odds and shots ({', '.join(seasons)}) ==")
             check_late_signals(pool, seasons, chosen)
+    print("\n== Finishing places ==")
+    check_finishes(chosen)
     print("\n== Do the percentages mean what they say? Confirmation seasons ==")
     calibration(confirmed)
     print("   All nine seasons")
