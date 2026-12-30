@@ -1,48 +1,48 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-29T15:17:00+00:00",
-  "pct": 7.885,
-  "display": "8%",
+  "as_of": "2026-12-30T02:40:42+00:00",
+  "pct": 6.64,
+  "display": "7%",
   "verdict": "Probably not.",
-  "position": 14,
-  "points": 18,
-  "gap": 5,
+  "position": 13,
+  "points": 19,
+  "gap": 6,
   "settled": null,
   "final": false,
   "reasons": [
    {
     "id": "form",
     "delta": -1.0,
-    "text": "Seven league games without a win, but we're still rated better than earlier in the season.",
-    "without": "9%"
+    "text": "Eight league games without a win, but we're still rated better than earlier in the season.",
+    "without": "8%"
    },
    {
     "id": "fixtures",
-    "delta": 0.3,
-    "text": "Man City at home next in the league, then Leeds away.",
+    "delta": -1.1,
+    "text": "Leeds away next in the league, then Aston Villa at home.",
     "without": "8%"
    },
    {
     "id": "injuries",
-    "delta": -1.1,
-    "text": "Out or doubtful: Grealish and Nørgaard, but other clubs are missing more (estimate)",
-    "without": "9%"
+    "delta": -1.2,
+    "text": "Out or doubtful: Nørgaard, but other clubs are missing more (estimate)",
+    "without": "8%"
    },
    {
     "id": "rivals",
-    "delta": -12.4,
+    "delta": -11.8,
     "text": "The weakest near us: Hull, Coventry and Ipswich.",
-    "without": "20%"
+    "without": "18%"
    }
   ],
   "next": {
-   "club": "Man City",
-   "home": true,
-   "kickoff": "2026-12-29T20:15:00+00:00",
-   "win": "4%",
-   "draw": "7%",
-   "lose": "10%"
+   "club": "Leeds",
+   "home": false,
+   "kickoff": "2027-01-01T20:00:00+00:00",
+   "win": "3%",
+   "draw": "6%",
+   "lose": "9%"
   },
   "drop": [
    {
@@ -60,13 +60,13 @@
    {
     "club": "Crystal Palace",
     "points": 13,
-    "display": "58%",
+    "display": "57%",
     "us": false
    },
    {
     "club": "Fulham",
     "points": 13,
-    "display": "43%",
+    "display": "42%",
     "us": false
    },
    {
@@ -77,37 +77,37 @@
    },
    {
     "club": "Everton",
-    "points": 18,
-    "display": "8%",
+    "points": 19,
+    "display": "7%",
     "us": true
    }
   ]
  },
  "mood": {
-  "as_of": "2026-12-29T15:16:55+00:00",
-  "gloom": 84,
+  "as_of": "2026-12-30T02:40:37+00:00",
+  "gloom": 72,
   "face": "miserable",
-  "reason": "Seven league games without a win, boos at Hill Dickinson after a 2-0 home defeat to Sunderland, and growing calls for Moyes to go have left fans deeply miserable. Light relief is scarce.",
+  "reason": "Fans are fed up after a poor Boxing Day defeat to Sunderland, with boos, talk of a crisis and pressure on Moyes and the owners. A stubborn goalless draw with City eased things only a little.",
   "links": [
    {
-    "title": "Everton fans pile misery on Moyes as Sadiki ensures Sunderland win",
-    "url": "https://www.theguardian.com/football/2026/dec/26/everton-sunderland-premier-league-match-report",
-    "source": "The Guardian"
-   },
-   {
-    "title": "Rooney says Moyes criticism is unfair, but can he survive latest slump?",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cw8rrj268mdpo?at_medium=RSS&at_campaign=rss",
+    "title": "'Be careful what you wish for' - Moyes warns fans",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
-    "title": "Everton 0-2 Sunderland: Final | Bad goes to worse",
-    "url": "https://royalbluemersey.sbnation.com/everton-gamethread-live-blog/85743/everton-0-2-sunderland-angulo-sadiki-goals-highlights-live-streams-how-to-watch-online",
-    "source": "Royal Blue Mersey"
+    "title": "Everton owners at heart of crisis - but Moyes must also take blame",
+    "url": "https://www.bbc.co.uk/sport/football/articles/c6jrr8v1y9e5o?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
    },
    {
-    "title": "Everton 0-2 Sunderland: Pressure Mounts On David Moyes",
-    "url": "https://www.grandoldteam.com/2026/12/26/everton-0-2-sunderland-match-report/",
+    "title": "David Moyes Questions Everton Fans’ Boos But Admits He Might Have Left Early Himself",
+    "url": "https://www.grandoldteam.com/2026/12/27/david-moyes-everton-fans-boos-sunderland/",
     "source": "Grand Old Team"
+   },
+   {
+    "title": "Why does everything at Everton feel so… flat?",
+    "url": "https://www.bbc.co.uk/sport/videos/cqn88xd9ydglo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
    }
   ]
  }
