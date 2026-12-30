@@ -1,7 +1,8 @@
-import { FACES, digits, edges, face, icon, svg, title, underline } from "./doodle.js";
+import { FACES, bars, digits, edges, face, icon, svg, title, underline } from "./doodle.js";
 
 const STALE_HOURS = 36;
 const HISTORY_DAYS = 14;
+const CLUBS = 20;
 const FIRST_IN_DROP = 18;
 const GAME_HOURS = 3; // how long after kickoff a game still counts as next
 const RESULTS = { win: "Win", draw: "Draw", lose: "Lose" };
@@ -59,6 +60,17 @@ export function pointsLine(upcoming, now) {
   const about = gamesLeft(upcoming, now).length === upcoming.games.length
     ? `About ${points} point${points === 1 ? "" : "s"} from these, on average. ` : "";
   return `${about}League games only.`;
+}
+
+export function finishLine({ middle, low, high }) {
+  const range = low === high ? ""
+    : ` Most likely somewhere from ${ordinal(low)} to ${ordinal(high)}.`;
+  return `About ${ordinal(middle)}.${range}`;
+}
+
+/** Nothing once the season is settled, when the odds are 0% or 100%. */
+export function redLine({ display }) {
+  return ["0%", "100%"].includes(display) ? "" : `The red bits are the ${display}.`;
 }
 
 export function othersTitle({ pct }) {
@@ -119,6 +131,16 @@ const isGame = (game) => typeof game?.club === "string" && typeof game.home === 
 export function readUpcoming(saved) {
   const valid = Array.isArray(saved?.games) && saved.games.every(isGame) &&
     Number.isFinite(saved.points);
+  return valid ? saved : null;
+}
+
+const isPlace = (n) => Number.isInteger(n) && n >= 1 && n <= CLUBS;
+
+/** Where we might finish, or null if it is missing or anything about it is wrong. */
+export function readFinish(saved) {
+  const valid = Array.isArray(saved?.places) && saved.places.length === CLUBS &&
+    saved.places.every((share) => Number.isFinite(share) && share >= 0) &&
+    [saved.middle, saved.low, saved.high].every(isPlace);
   return valid ? saved : null;
 }
 
@@ -235,6 +257,16 @@ export function render(latest, history, { now, sample = false }) {
   $("points").textContent = listed ? pointsLine(upcoming, now) : "";
   $("upcoming").hidden = !listed;
   $("next").hidden = !next && !listed;
+
+  const finish = readFinish(number?.finish);
+  const line = finish ? finishLine(finish) : "";
+  const red = finish ? redLine(number) : "";
+  $("bars").replaceChildren(...(finish ? [svg(bars(finish.places), "0 0 640 200", line)] : []));
+  $("finish-line").textContent = line;
+  $("finish-red").textContent = red;
+  $("finish-red").hidden = !red;
+  $("finish").hidden = !finish;
+
   const rows = number?.drop ?? [];
   $("others-title").textContent = number ? othersTitle(number) : "";
   $("drop").replaceChildren(...(rows.length ? dropTable(rows) : []));
@@ -257,7 +289,8 @@ export function render(latest, history, { now, sample = false }) {
 }
 
 export function showFailure() {
-  for (const id of ["hero", "next", "why-number", "why-face", "others", "history"]) $(id).hidden = true;
+  const parts = ["hero", "next", "finish", "why-number", "why-face", "others", "history"];
+  for (const id of parts) $(id).hidden = true;
   $("notes").replaceChildren(
     make("p", "", "Sorry, we couldn't load today's number. Please try again later."));
 }

@@ -213,6 +213,48 @@ export function icon(name) {
   return ICONS[name]();
 }
 
+// The finish chart, 640 by 200: a slot for each place, with room for the wobble
+const SLOT = 32;
+const FLOOR = 190;
+const TALLEST = 174;
+const NUB = 16; // shorter than this, an outline is just a mess
+
+/** A crayon zigzag up a rectangle that stands on the floor, missing a bit. */
+function scribble(x, height, half, colour, width = 7) {
+  const points = [];
+  for (let up = 4, k = 0; up < height - 3; up += width * 0.7) {
+    points.push(fixed([x + (k++ % 2 ? half : -half) + jitter(2.5), FLOOR - up + jitter(1)]));
+  }
+  return stroke(`M${points.join("L")}`, width, colour, 0.65);
+}
+
+function bar(x, height, colour) {
+  const half = 11;
+  if (height < NUB) {
+    const y = FLOOR - height / 2, end = half - height / 2;
+    return [stroke(line([[x - end, y], [x + end, y]], 0.4), height, colour, 0.8)];
+  }
+  const top = FLOOR - height;
+  const side = (at) => pen([[at, FLOOR], [at, (FLOOR + top) / 2], [at, top]], 1.2, 3, 1, colour);
+  return [scribble(x, height, half - 3, colour), ...side(x - half), ...side(x + half),
+    ...pen([[x - half - 1, top], [x + half + 1, top]], 1.2, 3, 1, colour)];
+}
+
+/** One group per place with any chance, then the line they stand on. */
+export function bars(places) {
+  const most = Math.max(...places);
+  const shapes = places.flatMap((share, i) => {
+    if (!share) return [];
+    seed(400 + i * 37);
+    const colour = i >= places.length - 3 ? RED : INK;
+    return [["g", { "data-place": i + 1 },
+      bar((i + 0.5) * SLOT, Math.max(5, (share / most) * TALLEST), colour)]];
+  });
+  seed(17);
+  const floor = [[3, 1], [160, 0], [330, 2], [490, 0], [637, 1]].map(([x, y]) => [x, FLOOR + y]);
+  return [...shapes, ...pen(floor, 1.2, 3.5, 2)];
+}
+
 /** A biro border for a box of this size. `n` gives each box its own wobble. */
 export function edges(width, height, n) {
   seed(200 + n * 31);

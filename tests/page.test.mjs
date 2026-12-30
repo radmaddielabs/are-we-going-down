@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { FACES, digits, face, title } from "../site/doodle.js";
+import { FACES, bars, digits, face, title } from "../site/doodle.js";
 import {
-  effect, gameLine, gamesLeft, gapLine, isComing, othersTitle, placeLine, pointsLine, readHistory, readUpcoming, render,
-  showFailure, staleNotes, updatedLine, wantsSample, webAddress,
+  effect, finishLine, gameLine, gamesLeft, gapLine, isComing, othersTitle, placeLine, pointsLine,
+  readFinish, readHistory, readUpcoming, redLine, render, showFailure, staleNotes, updatedLine, wantsSample, webAddress,
 } from "../site/app.js";
 
 const page = readFileSync(new URL("../site/index.html", import.meta.url), "utf8");
@@ -29,6 +29,11 @@ const UPCOMING = {
     game("Coventry", false, "16", 45, 25, 30), game("Brentford", true, "24", 38, 25, 37),
     game("Liverpool", false, "30", 19, 21, 60)],
   points: 6.32,
+};
+const FINISH = {
+  places: [0, 0, 0.0001, 0.0007, 0.0015, 0.005, 0.0111, 0.0191, 0.0347, 0.0522, 0.0819, 0.1216,
+    0.1495, 0.1542, 0.1277, 0.1046, 0.0698, 0.0396, 0.0199, 0.0069],
+  middle: 14, low: 10, high: 17,
 };
 const DROP = [
   { club: "Hull", points: 9, display: "81%", us: false },
@@ -270,6 +275,7 @@ test("a failed load says so", () => {
   showFailure();
   assert.match(ids.notes.textContent, /couldn't load/i);
   assert.equal(ids.hero.hidden, true);
+  assert.equal(ids.finish.hidden, true);
 });
 
 test("sample mood is local only and says what it is", () => {
@@ -402,6 +408,68 @@ test("what our chances mean is said before them", () => {
   const said = page.indexOf("Our chance of going down if we:");
   assert.ok(said > 0 && said < page.indexOf('id="results"'));
   assert.ok(!page.includes("after each result"));
+});
+
+const showFinish = (finish, change) =>
+  show({ number: { ...NUMBER, display: "7%", finish, ...change }, mood: MOOD });
+
+test("the finish chart says where we might end up", () => {
+  const ids = showFinish(FINISH);
+  const line = "About 14th. Most likely somewhere from 10th to 17th.";
+  assert.equal(ids.finish.hidden, false);
+  assert.equal(ids["finish-line"].textContent, line);
+  assert.equal(ids.bars.all("svg")[0].attributes["aria-label"], line);
+  assert.equal(ids["finish-red"].textContent, "The red bits are the 7%.");
+  assert.equal(finishLine({ middle: 14, low: 14, high: 14 }), "About 14th.");
+  assert.match(page, /id="finish-labels" aria-hidden="true"><span>1st<\/span><span>10th<\/span><span>20th</);
+  const order = ["next", "finish", "why-number"].map((id) => page.indexOf(`id="${id}"`));
+  assert.deepEqual(order, order.toSorted((a, b) => a - b));
+});
+
+test("the red line goes when the odds are settled, but the chart stays", () => {
+  for (const [display, settled] of [["0%", "safe"], ["100%", "down"]]) {
+    assert.equal(redLine({ display, settled }), "");
+    const ids = showFinish(FINISH, { display, settled });
+    assert.equal(ids.finish.hidden, false);
+    assert.equal(ids["finish-red"].hidden, true);
+  }
+  assert.equal(redLine({ display: "<1%", settled: null }), "The red bits are the <1%.");
+});
+
+/** Each place's bar: its colours, and how far its ink reaches up from the baseline at 190. */
+const drawn = (places) => Object.fromEntries(bars(places).filter(([tag]) => tag === "g")
+  .map(([, attributes, paths]) => [attributes["data-place"], {
+    colours: new Set(paths.map(([, { stroke }]) => stroke)),
+    height: 190 - Math.min(...paths.flatMap(([, { d, "stroke-width": width }]) =>
+      [...d.matchAll(/[-\d.]+,([-\d.]+)/g)].map(([, y]) => y - width / 2))),
+  }]));
+
+test("one bar per place, red in the drop zone", () => {
+  const all = drawn(FINISH.places);
+  assert.deepEqual(Object.keys(all).map(Number), Array.from({ length: 18 }, (_, i) => i + 3));
+  for (const [place, { colours, height }] of Object.entries(all)) {
+    assert.deepEqual([...colours], [place >= 18 ? "#d6392c" : "#1d3a94"], place);
+    assert.ok(height >= 4 && height <= 190, `${place}: ${height}`);
+    if (place !== "14") assert.ok(height < all[14].height, place);
+  }
+  assert.deepEqual(bars(FINISH.places), bars(FINISH.places));
+  for (const places of [FINISH.places, Array(20).fill(0), Array(20).fill(0.05)]) {
+    assert.ok(!JSON.stringify(bars(places)).includes("NaN"));
+  }
+});
+
+test("missing or malformed places hide only the finish chart", () => {
+  const places = (at, share) => ({ ...FINISH, places: FINISH.places.with(at, share) });
+  assert.equal(readFinish(FINISH), FINISH);
+  for (const bad of [undefined, null, {}, { ...FINISH, places: FINISH.places.slice(1) },
+    places(3, -0.1), places(3, "0.1"), places(3, null), { ...FINISH, middle: 0 },
+    { ...FINISH, middle: 21 }, { ...FINISH, low: "10" }, { ...FINISH, high: undefined }]) {
+    assert.equal(readFinish(bad), null);
+    const ids = showFinish(bad);
+    assert.equal(ids.finish.hidden, true);
+    assert.equal(ids.hero.hidden, false);
+  }
+  assert.equal(show({ number: null, mood: MOOD }).finish.hidden, true);
 });
 
 test("the share picture exists and is the size it says", () => {

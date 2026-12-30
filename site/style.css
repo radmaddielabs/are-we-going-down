@@ -53,6 +53,11 @@ h3{margin:0 0 4px;font-size:26px;line-height:1.4}
 #points{margin-top:6px}
 #drop .us>*{background:#ffe45c}
 
+#bars svg{display:block;width:100%}
+#finish-labels{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));justify-items:center;white-space:nowrap;font-size:20px;margin-bottom:8px}
+#finish-labels :nth-child(2){grid-column:10}
+#finish-labels :last-child{grid-column:20}
+
 #links{margin-top:12px}
 #links li{padding:5px 0}
 #links .small{display:inline-block}
