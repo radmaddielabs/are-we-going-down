@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-30T02:40:42+00:00",
-  "pct": 6.64,
+  "as_of": "2026-12-30T13:45:42+00:00",
+  "pct": 6.645,
   "display": "7%",
   "verdict": "Probably not.",
   "position": 13,
@@ -31,7 +31,7 @@
    },
    {
     "id": "rivals",
-    "delta": -11.8,
+    "delta": -11.7,
     "text": "The weakest near us: Hull, Coventry and Ipswich.",
     "without": "18%"
    }
@@ -81,17 +81,89 @@
     "display": "7%",
     "us": true
    }
-  ]
+  ],
+  "finish": {
+   "places": [
+    0.0,
+    0.0,
+    0.0001,
+    0.0007,
+    0.0015,
+    0.005,
+    0.0111,
+    0.0191,
+    0.0347,
+    0.0522,
+    0.0821,
+    0.1215,
+    0.1494,
+    0.1543,
+    0.1278,
+    0.1043,
+    0.0698,
+    0.0396,
+    0.0199,
+    0.0069
+   ],
+   "middle": 14,
+   "low": 10,
+   "high": 17
+  },
+  "upcoming": {
+   "games": [
+    {
+     "club": "Leeds",
+     "home": false,
+     "kickoff": "2027-01-01T20:00:00+00:00",
+     "win": 27,
+     "draw": 26,
+     "lose": 47
+    },
+    {
+     "club": "Aston Villa",
+     "home": true,
+     "kickoff": "2027-01-05T19:30:00+00:00",
+     "win": 41,
+     "draw": 25,
+     "lose": 34
+    },
+    {
+     "club": "Coventry",
+     "home": false,
+     "kickoff": "2027-01-16T12:30:00+00:00",
+     "win": 46,
+     "draw": 25,
+     "lose": 29
+    },
+    {
+     "club": "Brentford",
+     "home": true,
+     "kickoff": "2027-01-24T14:00:00+00:00",
+     "win": 39,
+     "draw": 25,
+     "lose": 36
+    },
+    {
+     "club": "Liverpool",
+     "home": false,
+     "kickoff": "2027-01-30T12:30:00+00:00",
+     "win": 19,
+     "draw": 21,
+     "lose": 60
+    }
+   ],
+   "points": 6.37
+  }
  },
  "mood": {
-  "as_of": "2026-12-30T02:40:37+00:00",
-  "gloom": 72,
-  "face": "miserable",
-  "reason": "Fans are fed up after a poor Boxing Day defeat to Sunderland, with boos, talk of a crisis and pressure on Moyes and the owners. A stubborn goalless draw with City eased things only a little.",
+  "as_of": "2026-12-30T13:45:36+00:00",
+  "gloom": 66,
+  "face": "worried",
+  "reason": "Fans are frustrated after a run of poor results, with a much-improved goalless draw with Manchester City offering some relief. Talk of the owners, the manager's future and a squad short on numbers keeps the mood uneasy.",
   "links": [
    {
-    "title": "'Be careful what you wish for' - Moyes warns fans",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
+    "title": "'We'd been crying out for that' - Everton fan on City draw",
+    "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
@@ -100,14 +172,14 @@
     "source": "BBC Sport"
    },
    {
-    "title": "David Moyes Questions Everton Fans’ Boos But Admits He Might Have Left Early Himself",
-    "url": "https://www.grandoldteam.com/2026/12/27/david-moyes-everton-fans-boos-sunderland/",
-    "source": "Grand Old Team"
-   },
-   {
     "title": "Why does everything at Everton feel so… flat?",
     "url": "https://www.bbc.co.uk/sport/videos/cqn88xd9ydglo?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
+   },
+   {
+    "title": "Why I’d Stick With David Moyes Until The Summer",
+    "url": "https://www.grandoldteam.com/2026/12/27/why-everton-should-keep-david-moyes-until-summer/",
+    "source": "Grand Old Team"
    }
   ]
  }
