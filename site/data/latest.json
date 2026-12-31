@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-30T23:42:32+00:00",
+  "as_of": "2026-12-31T02:38:10+00:00",
   "pct": 5.6,
   "display": "6%",
   "verdict": "Probably not.",
@@ -94,13 +94,13 @@
     0.0179,
     0.0314,
     0.0536,
-    0.0783,
+    0.0786,
     0.1202,
-    0.1522,
-    0.1651,
-    0.1381,
-    0.1059,
-    0.0656,
+    0.153,
+    0.1643,
+    0.1383,
+    0.1055,
+    0.0655,
     0.0379,
     0.0134,
     0.0047
@@ -161,19 +161,19 @@
   }
  },
  "mood": {
-  "as_of": "2026-12-30T23:42:24+00:00",
-  "gloom": 58,
+  "as_of": "2026-12-31T02:38:05+00:00",
+  "gloom": 57,
   "face": "worried",
-  "reason": "A poor run and a Boxing Day defeat left supporters frustrated, though a much-improved goalless draw with Manchester City brought some relief. Doubts about the owners and the manager keep nerves on edge.",
+  "reason": "Fans are still uneasy after a heavy Boxing Day defeat, with frustration aimed at the owners and manager. A much-improved goalless draw with Manchester City brought some relief.",
   "links": [
    {
-    "title": "'We'd been crying out for that' - Everton fan on City draw",
-    "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "Everton 0-0 Manchester City: Premier League – as it happened",
+    "url": "https://www.theguardian.com/football/live/2026/dec/29/everton-v-manchester-city-premier-league-live",
+    "source": "The Guardian"
    },
    {
-    "title": "Everton 0-0 Manchester City: Match Report | Blues finally show their mettle in draw",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85852/everton-0-0-manchester-city-match-report-blues-finally-show-their-mettle-in-draw",
+    "title": "Everton 0-0 Manchester City: Post-Match Reaction| Blues nullify City threat to get point",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85857/everton-0-0-manchester-city-post-match-reaction-blues-nullify-city-threat-to-get-point",
     "source": "Royal Blue Mersey"
    },
    {

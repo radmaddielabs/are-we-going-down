@@ -26,5 +26,12 @@
   "display": "6%",
   "gloom": 58,
   "face": "worried"
+ },
+ {
+  "date": "2026-12-31",
+  "pct": 5.6,
+  "display": "6%",
+  "gloom": 57,
+  "face": "worried"
  }
 ]
