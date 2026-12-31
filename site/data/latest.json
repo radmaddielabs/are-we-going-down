@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-31T02:38:10+00:00",
-  "pct": 5.6,
+  "as_of": "2026-12-31T14:46:09+00:00",
+  "pct": 5.71,
   "display": "6%",
   "verdict": "Probably not.",
   "position": 14,
@@ -13,7 +13,7 @@
   "reasons": [
    {
     "id": "form",
-    "delta": -0.7,
+    "delta": -0.6,
     "text": "Eight league games without a win, but we're still rated better than earlier in the season.",
     "without": "6%"
    },
@@ -25,15 +25,15 @@
    },
    {
     "id": "injuries",
-    "delta": -0.9,
+    "delta": -1.0,
     "text": "Out or doubtful: Nørgaard, but other clubs are missing more (estimate)",
-    "without": "6%"
+    "without": "7%"
    },
    {
     "id": "rivals",
-    "delta": -10.7,
-    "text": "The lowest rated near us: Hull, Coventry and Ipswich.",
-    "without": "16%"
+    "delta": -11.2,
+    "text": "The lowest rated near us: Hull, Ipswich and Coventry.",
+    "without": "17%"
    }
   ],
   "next": {
@@ -48,13 +48,13 @@
    {
     "club": "Ipswich",
     "points": 13,
-    "display": "83%",
+    "display": "84%",
     "us": false
    },
    {
     "club": "Coventry",
     "points": 16,
-    "display": "68%",
+    "display": "67%",
     "us": false
    },
    {
@@ -72,7 +72,7 @@
    {
     "club": "Sunderland",
     "points": 17,
-    "display": "23%",
+    "display": "24%",
     "us": false
    },
    {
@@ -87,23 +87,23 @@
     0.0,
     0.0,
     0.0001,
-    0.0004,
-    0.0016,
-    0.0043,
-    0.0092,
-    0.0179,
-    0.0314,
-    0.0536,
-    0.0786,
-    0.1202,
-    0.153,
-    0.1643,
-    0.1383,
-    0.1055,
-    0.0655,
-    0.0379,
-    0.0134,
-    0.0047
+    0.0003,
+    0.0014,
+    0.0034,
+    0.0082,
+    0.0164,
+    0.0288,
+    0.05,
+    0.077,
+    0.1201,
+    0.1517,
+    0.1699,
+    0.1407,
+    0.1086,
+    0.0662,
+    0.0393,
+    0.0135,
+    0.0043
    ],
    "middle": 14,
    "low": 10,
@@ -115,17 +115,17 @@
      "club": "Leeds",
      "home": false,
      "kickoff": "2027-01-01T20:00:00+00:00",
-     "win": 27,
+     "win": 26,
      "draw": 26,
-     "lose": 47
+     "lose": 48
     },
     {
      "club": "Aston Villa",
      "home": true,
      "kickoff": "2027-01-05T19:30:00+00:00",
-     "win": 41,
+     "win": 40,
      "draw": 25,
-     "lose": 34
+     "lose": 35
     },
     {
      "club": "Coventry",
@@ -139,20 +139,20 @@
      "club": "Brentford",
      "home": true,
      "kickoff": "2027-01-24T14:00:00+00:00",
-     "win": 38,
+     "win": 37,
      "draw": 25,
-     "lose": 37
+     "lose": 38
     },
     {
      "club": "Liverpool",
      "home": false,
      "kickoff": "2027-01-30T12:30:00+00:00",
-     "win": 19,
-     "draw": 21,
+     "win": 20,
+     "draw": 20,
      "lose": 60
     }
    ],
-   "points": 6.33
+   "points": 6.27
   },
   "penalty": {
    "club": "Man City",
@@ -161,29 +161,29 @@
   }
  },
  "mood": {
-  "as_of": "2026-12-31T02:38:05+00:00",
-  "gloom": 57,
+  "as_of": "2026-12-31T14:46:05+00:00",
+  "gloom": 62,
   "face": "worried",
-  "reason": "Fans are still uneasy after a heavy Boxing Day defeat, with frustration aimed at the owners and manager. A much-improved goalless draw with Manchester City brought some relief.",
+  "reason": "Fans are restless after a poor run that ended with a 0-0 draw against Man City, which lifted spirits only briefly. Frustration with the owners and Moyes still hangs heavy over the club.",
   "links": [
-   {
-    "title": "Everton 0-0 Manchester City: Premier League – as it happened",
-    "url": "https://www.theguardian.com/football/live/2026/dec/29/everton-v-manchester-city-premier-league-live",
-    "source": "The Guardian"
-   },
-   {
-    "title": "Everton 0-0 Manchester City: Post-Match Reaction| Blues nullify City threat to get point",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85857/everton-0-0-manchester-city-post-match-reaction-blues-nullify-city-threat-to-get-point",
-    "source": "Royal Blue Mersey"
-   },
    {
     "title": "Everton owners at heart of crisis - but Moyes must also take blame",
     "url": "https://www.bbc.co.uk/sport/football/articles/c6jrr8v1y9e5o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
+    "title": "'We'd been crying out for that' - Everton fan on City draw",
+    "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
+   },
+   {
     "title": "Why does everything at Everton feel so… flat?",
     "url": "https://www.bbc.co.uk/sport/videos/cqn88xd9ydglo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
+   },
+   {
+    "title": "'Be careful what you wish for' - Moyes warns fans",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    }
   ]
