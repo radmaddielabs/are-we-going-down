@@ -36,9 +36,9 @@
  },
  {
   "date": "2027-01-01",
-  "pct": 5.71,
+  "pct": 5.76,
   "display": "6%",
-  "gloom": 60,
-  "face": "worried"
+  "gloom": 45,
+  "face": "twitchy"
  }
 ]

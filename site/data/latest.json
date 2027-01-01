@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2027-01-01T02:43:02+00:00",
-  "pct": 5.71,
+  "as_of": "2027-01-01T15:12:44+00:00",
+  "pct": 5.76,
   "display": "6%",
   "verdict": "Probably not.",
   "position": 14,
@@ -25,13 +25,13 @@
    },
    {
     "id": "injuries",
-    "delta": -1.0,
+    "delta": -0.9,
     "text": "Out or doubtful: Nørgaard, but other clubs are missing more (estimate)",
     "without": "7%"
    },
    {
     "id": "rivals",
-    "delta": -11.2,
+    "delta": -11.3,
     "text": "The lowest rated near us: Hull, Ipswich and Coventry.",
     "without": "17%"
    }
@@ -54,7 +54,7 @@
    {
     "club": "Coventry",
     "points": 16,
-    "display": "67%",
+    "display": "68%",
     "us": false
    },
    {
@@ -88,21 +88,21 @@
     0.0,
     0.0001,
     0.0003,
-    0.0014,
+    0.0015,
     0.0034,
-    0.0082,
-    0.0164,
-    0.0288,
-    0.05,
-    0.077,
+    0.008,
+    0.0165,
+    0.0282,
+    0.0501,
+    0.0767,
     0.1202,
-    0.1517,
-    0.1699,
-    0.1407,
-    0.1086,
-    0.0662,
-    0.0393,
-    0.0135,
+    0.1513,
+    0.1704,
+    0.1414,
+    0.1077,
+    0.0667,
+    0.0394,
+    0.0139,
     0.0043
    ],
    "middle": 14,
@@ -147,12 +147,12 @@
      "club": "Liverpool",
      "home": false,
      "kickoff": "2027-01-30T12:30:00+00:00",
-     "win": 20,
+     "win": 19,
      "draw": 20,
-     "lose": 60
+     "lose": 61
     }
    ],
-   "points": 6.27
+   "points": 6.24
   },
   "penalty": {
    "club": "Man City",
@@ -161,19 +161,19 @@
   }
  },
  "mood": {
-  "as_of": "2027-01-01T02:42:57+00:00",
-  "gloom": 60,
-  "face": "worried",
-  "reason": "Fans are uneasy after a run of poor results and jeers, with relegation worries lingering, though a solid 0-0 against City and a possible striker signing offer some relief.",
+  "as_of": "2027-01-01T15:12:38+00:00",
+  "gloom": 45,
+  "face": "twitchy",
+  "reason": "Fans are still sore after a heavy defeat and boos at home, but a stubborn goalless draw with Manchester City eased nerves. Talk of a striker signing and new owners offers some hope before a tough trip to Leeds.",
   "links": [
-   {
-    "title": "Everton 0-0 Manchester City: Premier League – as it happened",
-    "url": "https://www.theguardian.com/football/live/2026/dec/29/everton-v-manchester-city-premier-league-live",
-    "source": "The Guardian"
-   },
    {
     "title": "'We'd been crying out for that' - Everton fan on City draw",
     "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
+   },
+   {
+    "title": "'Be careful what you wish for' - Moyes warns fans",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
@@ -182,8 +182,8 @@
     "source": "The Guardian"
    },
    {
-    "title": "'Be careful what you wish for' - Moyes warns fans",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
+    "title": "Everton aiming to have new owners by summer 2027",
+    "url": "https://www.bbc.co.uk/sport/football/articles/c6pwwzjvd2ddo?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    }
   ]
