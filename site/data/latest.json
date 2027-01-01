@@ -1,7 +1,7 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2026-12-31T14:46:09+00:00",
+  "as_of": "2027-01-01T02:43:02+00:00",
   "pct": 5.71,
   "display": "6%",
   "verdict": "Probably not.",
@@ -95,7 +95,7 @@
     0.0288,
     0.05,
     0.077,
-    0.1201,
+    0.1202,
     0.1517,
     0.1699,
     0.1407,
@@ -161,15 +161,15 @@
   }
  },
  "mood": {
-  "as_of": "2026-12-31T14:46:05+00:00",
-  "gloom": 62,
+  "as_of": "2027-01-01T02:42:57+00:00",
+  "gloom": 60,
   "face": "worried",
-  "reason": "Fans are restless after a poor run that ended with a 0-0 draw against Man City, which lifted spirits only briefly. Frustration with the owners and Moyes still hangs heavy over the club.",
+  "reason": "Fans are uneasy after a run of poor results and jeers, with relegation worries lingering, though a solid 0-0 against City and a possible striker signing offer some relief.",
   "links": [
    {
-    "title": "Everton owners at heart of crisis - but Moyes must also take blame",
-    "url": "https://www.bbc.co.uk/sport/football/articles/c6jrr8v1y9e5o?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "Everton 0-0 Manchester City: Premier League – as it happened",
+    "url": "https://www.theguardian.com/football/live/2026/dec/29/everton-v-manchester-city-premier-league-live",
+    "source": "The Guardian"
    },
    {
     "title": "'We'd been crying out for that' - Everton fan on City draw",
@@ -177,9 +177,9 @@
     "source": "BBC Sport"
    },
    {
-    "title": "Why does everything at Everton feel so… flat?",
-    "url": "https://www.bbc.co.uk/sport/videos/cqn88xd9ydglo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "Everton bid £29m to trigger Roberto Fernández’s buyout clause at Espanyol",
+    "url": "https://www.theguardian.com/football/2026/dec/31/everton-bid-29m-roberto-fernandez-trigger-espanyol-buyout-clause",
+    "source": "The Guardian"
    },
    {
     "title": "'Be careful what you wish for' - Moyes warns fans",
