@@ -1,8 +1,8 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2027-01-02T02:41:32+00:00",
-  "pct": 7.24,
+  "as_of": "2027-01-02T13:56:39+00:00",
+  "pct": 7.245,
   "display": "7%",
   "verdict": "Probably not.",
   "position": 14,
@@ -95,9 +95,9 @@
     0.02,
     0.0362,
     0.0653,
-    0.103,
-    0.1486,
-    0.1727,
+    0.1031,
+    0.1487,
+    0.1726,
     0.1575,
     0.1235,
     0.0833,
@@ -161,19 +161,19 @@
   }
  },
  "mood": {
-  "as_of": "2027-01-02T02:41:26+00:00",
+  "as_of": "2027-01-02T13:56:35+00:00",
   "gloom": 78,
   "face": "miserable",
-  "reason": "Everton have gone winless in nine and lost to Leeds, leaving fans furious and worried about relegation. A brief relief after the Manchester City draw has not lifted the mood much.",
+  "reason": "Everton's run of away defeats and winless stretch has fans venting fury at David Moyes, with relegation worries growing. A bright spot is the push to sign a striker and the hope of new owners.",
   "links": [
+   {
+    "title": "Leeds United 3-1 Everton – First-Half Collapse Piles Pressure On David Moyes",
+    "url": "https://www.grandoldteam.com/2027/01/02/leeds-united-3-1-everton-first-half-collapse-piles-pressure-on-david-moyes/",
+    "source": "Grand Old Team"
+   },
    {
     "title": "Moyes 'knows Everton DNA' - but can he stop their slump?",
     "url": "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
-   },
-   {
-    "title": "Leeds beat struggling Everton to jump into top four",
-    "url": "https://www.bbc.co.uk/sport/football/videos/cwkggnxm5n25o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
@@ -182,9 +182,9 @@
     "source": "BBC Sport"
    },
    {
-    "title": "Leeds 3-1 Everton: Match Report | Terrible Toffees return",
-    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85953/leeds-3-1-everton-match-report-terrible-toffees-return",
-    "source": "Royal Blue Mersey"
+    "title": "Everton bid £29m to trigger Roberto Fernández’s buyout clause at Espanyol",
+    "url": "https://www.theguardian.com/football/2026/dec/31/everton-bid-29m-roberto-fernandez-trigger-espanyol-buyout-clause",
+    "source": "The Guardian"
    }
   ]
  }
