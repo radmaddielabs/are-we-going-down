@@ -1,9 +1,9 @@
 {
  "season": "2026-27",
  "number": {
-  "as_of": "2027-01-01T15:12:44+00:00",
-  "pct": 5.76,
-  "display": "6%",
+  "as_of": "2027-01-02T02:41:32+00:00",
+  "pct": 7.24,
+  "display": "7%",
   "verdict": "Probably not.",
   "position": 14,
   "points": 19,
@@ -13,42 +13,42 @@
   "reasons": [
    {
     "id": "form",
-    "delta": -0.6,
-    "text": "Eight league games without a win, but we're still rated better than earlier in the season.",
-    "without": "6%"
+    "delta": -0.8,
+    "text": "Nine league games without a win, but we're still rated better than earlier in the season.",
+    "without": "8%"
    },
    {
     "id": "fixtures",
-    "delta": -1.0,
-    "text": "Leeds away next in the league, then Aston Villa at home.",
-    "without": "7%"
+    "delta": -1.4,
+    "text": "Aston Villa at home next in the league, then Coventry away.",
+    "without": "9%"
    },
    {
     "id": "injuries",
-    "delta": -0.9,
-    "text": "Out or doubtful: Nørgaard, but other clubs are missing more (estimate)",
-    "without": "7%"
+    "delta": -1.0,
+    "text": "Out or doubtful: Mykolenko, Armstrong, Branthwaite and two more, but other clubs are missing more (estimate)",
+    "without": "8%"
    },
    {
     "id": "rivals",
-    "delta": -11.3,
+    "delta": -14.1,
     "text": "The lowest rated near us: Hull, Ipswich and Coventry.",
-    "without": "17%"
+    "without": "21%"
    }
   ],
   "next": {
-   "club": "Leeds",
-   "home": false,
-   "kickoff": "2027-01-01T20:00:00+00:00",
-   "win": "3%",
-   "draw": "5%",
-   "lose": "7%"
+   "club": "Aston Villa",
+   "home": true,
+   "kickoff": "2027-01-05T19:30:00+00:00",
+   "win": "4%",
+   "draw": "8%",
+   "lose": "10%"
   },
   "drop": [
    {
     "club": "Ipswich",
     "points": 13,
-    "display": "84%",
+    "display": "83%",
     "us": false
    },
    {
@@ -66,19 +66,19 @@
    {
     "club": "Fulham",
     "points": 13,
-    "display": "42%",
+    "display": "41%",
     "us": false
    },
    {
     "club": "Sunderland",
     "points": 17,
-    "display": "24%",
+    "display": "25%",
     "us": false
    },
    {
     "club": "Everton",
     "points": 19,
-    "display": "6%",
+    "display": "7%",
     "us": true
    }
   ],
@@ -86,46 +86,38 @@
    "places": [
     0.0,
     0.0,
+    0.0,
     0.0001,
     0.0003,
-    0.0015,
-    0.0034,
-    0.008,
-    0.0165,
-    0.0282,
-    0.0501,
-    0.0767,
-    0.1202,
-    0.1513,
-    0.1704,
-    0.1414,
-    0.1077,
-    0.0667,
-    0.0394,
-    0.0139,
-    0.0043
+    0.0019,
+    0.0047,
+    0.0103,
+    0.02,
+    0.0362,
+    0.0653,
+    0.103,
+    0.1486,
+    0.1727,
+    0.1575,
+    0.1235,
+    0.0833,
+    0.0452,
+    0.0204,
+    0.0067
    ],
    "middle": 14,
-   "low": 10,
+   "low": 11,
    "high": 17
   },
   "upcoming": {
    "games": [
     {
-     "club": "Leeds",
-     "home": false,
-     "kickoff": "2027-01-01T20:00:00+00:00",
-     "win": 26,
-     "draw": 26,
-     "lose": 48
-    },
-    {
      "club": "Aston Villa",
      "home": true,
      "kickoff": "2027-01-05T19:30:00+00:00",
-     "win": 40,
+     "win": 38,
      "draw": 25,
-     "lose": 35
+     "lose": 37
     },
     {
      "club": "Coventry",
@@ -139,52 +131,60 @@
      "club": "Brentford",
      "home": true,
      "kickoff": "2027-01-24T14:00:00+00:00",
-     "win": 37,
+     "win": 38,
      "draw": 25,
-     "lose": 38
+     "lose": 37
     },
     {
      "club": "Liverpool",
      "home": false,
      "kickoff": "2027-01-30T12:30:00+00:00",
-     "win": 19,
+     "win": 18,
      "draw": 20,
-     "lose": 61
+     "lose": 62
+    },
+    {
+     "club": "Newcastle",
+     "home": true,
+     "kickoff": "2027-02-07T14:00:00+00:00",
+     "win": 41,
+     "draw": 25,
+     "lose": 34
     }
    ],
-   "points": 6.24
+   "points": 6.61
   },
   "penalty": {
    "club": "Man City",
    "points": 50,
-   "display": "2%"
+   "display": "3%"
   }
  },
  "mood": {
-  "as_of": "2027-01-01T15:12:38+00:00",
-  "gloom": 45,
-  "face": "twitchy",
-  "reason": "Fans are still sore after a heavy defeat and boos at home, but a stubborn goalless draw with Manchester City eased nerves. Talk of a striker signing and new owners offers some hope before a tough trip to Leeds.",
+  "as_of": "2027-01-02T02:41:26+00:00",
+  "gloom": 78,
+  "face": "miserable",
+  "reason": "Everton have gone winless in nine and lost to Leeds, leaving fans furious and worried about relegation. A brief relief after the Manchester City draw has not lifted the mood much.",
   "links": [
    {
-    "title": "'We'd been crying out for that' - Everton fan on City draw",
-    "url": "https://www.bbc.co.uk/sport/football/videos/c3vgg1xy5l8xo?at_medium=RSS&at_campaign=rss",
+    "title": "Moyes 'knows Everton DNA' - but can he stop their slump?",
+    "url": "https://www.bbc.co.uk/sport/football/articles/cv1jj5w51450o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
-    "title": "'Be careful what you wish for' - Moyes warns fans",
-    "url": "https://www.bbc.co.uk/sport/football/articles/cx2441d42r52o?at_medium=RSS&at_campaign=rss",
+    "title": "Leeds beat struggling Everton to jump into top four",
+    "url": "https://www.bbc.co.uk/sport/football/videos/cwkggnxm5n25o?at_medium=RSS&at_campaign=rss",
     "source": "BBC Sport"
    },
    {
-    "title": "Everton bid £29m to trigger Roberto Fernández’s buyout clause at Espanyol",
-    "url": "https://www.theguardian.com/football/2026/dec/31/everton-bid-29m-roberto-fernandez-trigger-espanyol-buyout-clause",
-    "source": "The Guardian"
+    "title": "Moyes' Everton in trouble on and off the pitch",
+    "url": "https://www.bbc.co.uk/sport/videos/crz99yk0l8geo?at_medium=RSS&at_campaign=rss",
+    "source": "BBC Sport"
    },
    {
-    "title": "Everton aiming to have new owners by summer 2027",
-    "url": "https://www.bbc.co.uk/sport/football/articles/c6pwwzjvd2ddo?at_medium=RSS&at_campaign=rss",
-    "source": "BBC Sport"
+    "title": "Leeds 3-1 Everton: Match Report | Terrible Toffees return",
+    "url": "https://royalbluemersey.sbnation.com/everton-2026-27-season-premier-league/85953/leeds-3-1-everton-match-report-terrible-toffees-return",
+    "source": "Royal Blue Mersey"
    }
   ]
  }

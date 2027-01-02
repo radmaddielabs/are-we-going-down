@@ -40,5 +40,12 @@
   "display": "6%",
   "gloom": 45,
   "face": "twitchy"
+ },
+ {
+  "date": "2027-01-02",
+  "pct": 7.24,
+  "display": "7%",
+  "gloom": 78,
+  "face": "miserable"
  }
 ]
